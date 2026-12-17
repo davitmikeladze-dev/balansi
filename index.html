@@ -83,7 +83,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .bp{background:var(--p)}.bf{background:var(--f)}.bc{background:var(--c)}.bk{background:var(--acc)}
 .over .t span{color:var(--warn)}
 .wrow{display:flex;align-items:center;gap:10px;padding:10px 14px}
-.body2{padding:6px 0}.body2 .wrow{padding:6px 14px}.body2 .wrow>span{width:72px;flex:none}
+.body2{padding:6px 0}.body2 .wrow{padding:6px 14px}.body2 .wrow>span{width:72px;flex:none}.wrow .sok{width:44px;flex:none;text-align:center;color:var(--acc);font-weight:700}
 .hl{display:flex;align-items:center;gap:6px;margin:2px 14px 6px;color:var(--p);font-weight:700;font-size:13px;padding:6px 0}
 .steps-tpl{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
 ol.how{padding-left:20px;margin:6px 0 10px;font-size:14px}ol.how li{margin-bottom:8px}
@@ -585,6 +585,18 @@ const ICON={
 const TABS=[['diary','დღიური'],['weight','წონა'],['stats','ანალიზი'],['plan','გეგმა'],['more','მეტი']];
 const V={};
 
+/* steps: type the number, it saves on Enter or when you leave the field; "8 500", "8.500", "8,5k" all work */
+function parseSteps(v){v=String(v||'').trim().toLowerCase();if(!v)return null;
+  const k=v.match(/^(\d+(?:[.,]\d+)?)\s*(k|კ|ათ)/);if(k)return Math.round(parseFloat(k[1].replace(',','.'))*1000);
+  const n=parseInt(v.replace(/\D/g,''),10);return isFinite(n)?n:NaN}
+function stepsRow(d,label,ph){const v=S.steps[d];
+  return `<div class="wrow"><span>${label}</span><input class="inp" id="${d===curDate?'ds':'ds-'+d}" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${ph||'ჩაწერე და Enter'}" data-change="steps" data-d="${d}" value="${v!=null?v.toLocaleString('ka-GE'):''}">
+    <span class="sok" aria-hidden="true">${v!=null?'✓':''}</span></div>`}
+function saveSteps(d,raw){const v=parseSteps(raw);
+  if(v==null){if(S.steps[d]==null)return;delete S.steps[d];save();render();return toast('ნაბიჯები წაიშალა')}
+  if(!(v>=0&&v<200000))return toast('შეამოწმე რიცხვი');
+  if(S.steps[d]===v)return;S.steps[d]=v;save();render();toast(`${d===today()?'დღეს':d===addDays(today(),-1)?'გუშინ':d}: ${v.toLocaleString('ka-GE')} ნაბიჯი — შენახულია`)}
+
 V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d),w=S.weights[d];
   return `<div class="datebar"><button class="nav" data-act="day" data-n="-1" aria-label="წინა დღე">‹</button>
@@ -596,8 +608,8 @@ V.diary=()=>{
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
   <section class="card body2"><div class="wrow"><span>წონა</span><input class="inp" id="dw" type="number" step="0.1" inputmode="decimal" placeholder="კგ" value="${w??''}">
     <button class="btn ghost" data-act="saveDW">${w!=null?'განახლება':'შენახვა'}</button></div>
-    <div class="wrow"><span>ნაბიჯები</span><input class="inp" id="ds" type="number" inputmode="numeric" placeholder="—" value="${S.steps[d]??''}">
-    <button class="btn ghost" data-act="saveDS">${S.steps[d]!=null?'განახლება':'შენახვა'}</button></div>
+    ${stepsRow(d,'ნაბიჯები')}
+    ${d===today()&&addDays(d,-1)>=S.startDate&&S.steps[addDays(d,-1)]==null?stepsRow(addDays(d,-1),'გუშინ','გუშინდელი ნაბიჯები'):''}
 </section>
   ${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i);const k=es.reduce((a,e)=>a+e.k,0);
     return `<section class="card meal"><div class="mh"><h3>${m}</h3><span class="mute">${r0(k)} კკალ</span></div>
@@ -1122,7 +1134,6 @@ const A={
   tab:el=>{tab=el.dataset.t;if(tab==='diary')curDate=curDate||today();render();scrollTo(0,0)},
   day:el=>{curDate=addDays(curDate,+el.dataset.n);render()},
   close:closeSheet,
-  saveDS:()=>{const v=num($('#ds').value);if(v==null)delete S.steps[curDate];else if(v<0||v>200000)return toast('შეამოწმე რიცხვი');else S.steps[curDate]=Math.round(v);save();render();toast('ნაბიჯები შენახულია')},
   saveDW:()=>{const v=num($('#dw').value);if(v==null){delete S.weights[curDate]}else if(v<25||v>400)return toast('შეამოწმე წონა');else S.weights[curDate]=v;save();render();toast('წონა შენახულია')},
   addW:()=>{const d=$('#wd').value||today(),v=num($('#wv').value);if(v==null||v<25||v>400)return toast('შეიყვანე წონა');if(d>today())return toast('მომავალი თარიღი არ შეიძლება');S.weights[d]=v;save();render();toast('შენახულია')},
   delW:el=>{if(confirm('წავშალო ეს აწონვა?')){delete S.weights[el.dataset.d];save();render()}},
@@ -1217,6 +1228,7 @@ const I={
 };
 const P=()=>S.profile;
 const C={
+  steps:el=>saveSteps(el.dataset.d,el.value),
   date:el=>{if(el.value){curDate=el.value;render()}},
   unit:el=>{const g=qGrams();qty.ui=+el.value;const nu=qty.units[qty.ui].g;
     qty.amt=String(r1(g/nu)||(qty.ui?1:100));$('#qa').value=qty.amt;qprev()},
@@ -1244,11 +1256,14 @@ function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el,e)});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&C[el.dataset.change])C[el.dataset.change](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){cache={};if(!document.body.classList.contains('sh'))render()}});
 
 importFromHash();
-window.addEventListener('hashchange',()=>{if(/^#import/.test(location.hash)){importFromHash();render()}});
+function stepsFromHash(){if(location.hash!=='#steps'||!S)return;history.replaceState(null,'',location.pathname+location.search);
+  tab='diary';curDate=today();render();setTimeout(()=>{const i=$('#ds');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)}
+stepsFromHash();
+window.addEventListener('hashchange',()=>{stepsFromHash();if(/^#import/.test(location.hash)){importFromHash();render()}});
 render();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
