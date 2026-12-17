@@ -123,6 +123,28 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .cmp .ar{color:var(--mute)}
 .cmp b{font-weight:800}
 
+/* category chips */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:7px 12px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600;color:var(--mute)}
+.chips button.on{background:var(--acc);color:var(--acc-ink)}
+/* survey */
+.sv{padding:14px 0 28px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px}
+.svtop{display:flex;align-items:center;gap:10px}
+.svtop .nav{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px;flex:none}
+.svtop .sp{width:40px;flex:none}
+.prog{flex:1;height:6px;background:var(--soft);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.sv h2{font-size:21px;margin-top:6px}
+.sv .lead{margin:-4px 0 4px;color:var(--mute);font-size:14px}
+.ch{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700}
+.ch small{display:block;font-weight:400;color:var(--mute);margin-top:2px;font-size:12.5px}
+.ch.on{border-color:var(--acc);background:var(--acc2)}
+.chs{display:flex;flex-direction:column;gap:8px}
+.sv .go{margin-top:auto}
+.bd{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:14px}
+.bd b{font-weight:800;text-align:right}
+.bd .tot{border-top:1px solid var(--line);padding-top:8px;font-weight:800}
 /* scanner */
 .scan{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
 .scan video{width:100%;height:100%;object-fit:cover;display:block}
@@ -163,93 +185,251 @@ body.sh #sheet{transform:none;visibility:visible;transition:transform .22s ease}
 'use strict';
 /* ---------- built-in foods: name, kcal, protein, fat, carbs per 100 g; optional unit "name:grams" ---------- */
 const FOODS_RAW=[
-['ხაჭაპური იმერული',290,11,14,30,'ნაჭერი:120'],
-['ხაჭაპური აჭარული',300,12,16,28,'ცალი:450'],
-['ხაჭაპური მეგრული',310,13,17,27,'ნაჭერი:130'],
-['ლობიანი',270,9,9,38,'ნაჭერი:120'],
-['კუბდარი',280,12,13,28,'ნაჭერი:130'],
-['აჩმა',300,12,16,27,''],
-['ხინკალი (ხორცის)',230,10,10,25,'ცალი:55'],
-['ხინკალი (კარტოფილის)',190,5,5,32,'ცალი:50'],
-['ხინკალი (სოკოს)',170,5,5,26,'ცალი:50'],
-['მწვადი (ღორის)',280,25,20,0,''],
-['მწვადი (ქათმის)',190,27,9,0,''],
-['ქაბაბი',290,16,24,3,'ცალი:100'],
-['ჩაქაფული',150,15,9,3,''],
-['ჩახოხბილი',140,14,8,4,''],
-['ხარჩო',120,9,8,4,''],
-['ოჯახური',210,12,14,9,''],
-['ჩაშუშული',170,15,11,4,''],
-['შქმერული',220,18,16,2,''],
-['საცივი',230,15,18,4,''],
-['ლობიო',130,7,5,15,''],
-['ფხალი (ისპანახის)',180,5,15,7,'ბურთულა:40'],
-['ფხალი (ჭარხლის)',150,4,11,9,'ბურთულა:40'],
-['ბადრიჯანი ნიგვზით',200,4,17,9,'რულეტი:40'],
-['აჯაფსანდალი',90,2,6,8,''],
-['მჭადი',230,5,2,48,'ცალი:120'],
-['ელარჯი',250,8,12,28,''],
-['ღომი',110,2.5,0.5,24,''],
-['შოთის პური',260,8,1.5,53,'ცალი:300'],
-['პური (თეთრი)',265,9,3.2,49,'ნაჭერი:30'],
-['პური (მთლიანმარცვლოვანი)',250,13,3.5,41,'ნაჭერი:30'],
-['სულგუნი',290,20,22,1,''],
-['იმერული ყველი',240,18,18,1,''],
-['ნადუღი',180,10,15,3,'კოვზი:30'],
-['მაწონი (3.2%)',60,3,3.2,4,'ჭიქა:200'],
-['ხაჭო (5%)',121,17,5,1.8,''],
-['რძე (2.5%)',52,2.9,2.5,4.7,'ჭიქა:250'],
-['კეფირი (2.5%)',51,3,2.5,4,'ჭიქა:250'],
-['ბერძნული იოგურტი (2%)',73,10,2,3.6,''],
-['კვერცხი',143,12.6,9.5,0.7,'ცალი:50'],
-['ქათმის მკერდი (მოხარშული)',165,31,3.6,0,''],
-['ქათმის ბარკალი (უტყავო)',175,24,8,0,''],
-['საქონლის ხორცი',250,26,15,0,''],
-['ღორის ხორცი (მჭლე)',240,27,14,0,''],
-['ორაგული',208,20,13,0,''],
-['კალმახი',150,21,7,0,''],
-['თინუსი (საკუთარ წვენში)',116,26,0.8,0,'ქილა:130'],
-['ბრინჯი (მოხარშული)',130,2.7,0.3,28,''],
-['წიწიბურა (მოხარშული)',110,4.2,1.1,21,''],
-['მაკარონი (მოხარშული)',158,5.8,0.9,31,''],
-['შვრიის ფანტელი (მშრალი)',380,13,7,66,'კოვზი:10'],
-['კარტოფილი (მოხარშული)',87,1.9,0.1,20,'ცალი:150'],
-['კარტოფილი (შემწვარი)',310,3.4,15,41,''],
-['პომიდორი',18,0.9,0.2,3.9,'ცალი:120'],
-['კიტრი',15,0.7,0.1,3.6,'ცალი:120'],
-['კიტრი-პომიდვრის სალათი ზეთით',80,1,6,4,''],
-['კომბოსტო',25,1.3,0.1,5.8,''],
-['სტაფილო',41,0.9,0.2,9.6,'ცალი:70'],
-['ბროკოლი',34,2.8,0.4,7,''],
-['ვაშლი',52,0.3,0.2,14,'ცალი:180'],
-['ბანანი',89,1.1,0.3,23,'ცალი:120'],
-['ფორთოხალი',47,0.9,0.1,12,'ცალი:180'],
-['მანდარინი',53,0.8,0.3,13,'ცალი:80'],
-['ხურმა',70,0.6,0.2,19,'ცალი:170'],
-['ყურძენი',69,0.7,0.2,18,''],
-['ბროწეული',83,1.7,1.2,19,'ცალი:250'],
-['ნიგოზი',654,15,65,14,'ცალი:5'],
-['თხილი',628,15,61,17,'მუჭა:30'],
-['ჩურჩხელა',410,6,15,60,'ცალი:100'],
-['გოზინაყი',520,12,38,35,'ნაჭერი:30'],
-['თაფლი',304,0.3,0,82,'კოვზი:20'],
-['შაქარი',387,0,0,100,'კოვზი:5'],
-['მწარე შოკოლადი',546,5,31,61,'ფილა:100'],
-['ზეითუნის ზეთი',884,0,100,0,'კოვზი:13'],
-['მზესუმზირის ზეთი',884,0,100,0,'კოვზი:13'],
-['კარაქი',717,0.9,81,0.1,'კოვზი:10'],
-['ტყემალი',50,0.5,0.2,12,'კოვზი:15'],
-['აჯიკა',60,1.5,3,7,'კოვზი:15'],
-['ყავა (შავი)',2,0.1,0,0,'ჭიქა:200'],
-['ჩაი (უშაქრო)',1,0,0,0.2,'ჭიქა:250'],
-['ლიმონათი',45,0,0,11,'ბოთლი:500'],
-['ფორთოხლის წვენი',45,0.7,0.2,10,'ჭიქა:250'],
-['წითელი ღვინო',85,0.1,0,2.6,'ბოკალი:150'],
-['თეთრი ღვინო',82,0.1,0,2.6,'ბოკალი:150'],
-['ლუდი',43,0.5,0,3.6,'ბოთლი:500'],
-['ჭაჭა',230,0,0,0,'სირჩა:50'],
+['ხაჭაპური იმერული',290,11,14,30,'ნაჭერი:120','B'],
+['ხაჭაპური აჭარული',300,12,16,28,'ცალი:450','B'],
+['ხაჭაპური მეგრული',310,13,17,27,'ნაჭერი:130','B'],
+['ლობიანი',270,9,9,38,'ნაჭერი:120','B'],
+['კუბდარი',280,12,13,28,'ნაჭერი:130','B'],
+['აჩმა',300,12,16,27,'','B'],
+['ხინკალი (ხორცის)',230,10,10,25,'ცალი:55','K'],
+['ხინკალი (კარტოფილის)',190,5,5,32,'ცალი:50','K'],
+['ხინკალი (სოკოს)',170,5,5,26,'ცალი:50','K'],
+['მწვადი (ღორის)',280,25,20,0,'','K'],
+['მწვადი (ქათმის)',190,27,9,0,'','K'],
+['ქაბაბი',290,16,24,3,'ცალი:100','K'],
+['ჩაქაფული',150,15,9,3,'','K'],
+['ჩახოხბილი',140,14,8,4,'','K'],
+['ხარჩო',120,9,8,4,'','K'],
+['ოჯახური',210,12,14,9,'','K'],
+['ჩაშუშული',170,15,11,4,'','K'],
+['შქმერული',220,18,16,2,'','K'],
+['საცივი',230,15,18,4,'','K'],
+['ლობიო',130,7,5,15,'','K'],
+['ფხალი (ისპანახის)',180,5,15,7,'ბურთულა:40','K'],
+['ფხალი (ჭარხლის)',150,4,11,9,'ბურთულა:40','K'],
+['ბადრიჯანი ნიგვზით',200,4,17,9,'რულეტი:40','K'],
+['აჯაფსანდალი',90,2,6,8,'','K'],
+['მჭადი',230,5,2,48,'ცალი:120','B'],
+['ელარჯი',250,8,12,28,'','K'],
+['ღომი',110,2.5,0.5,24,'','K'],
+['შოთის პური',260,8,1.5,53,'ცალი:300','B'],
+['პური (თეთრი)',265,9,3.2,49,'ნაჭერი:30','B'],
+['პური (მთლიანმარცვლოვანი)',250,13,3.5,41,'ნაჭერი:30','B'],
+['სულგუნი',290,20,22,1,'','D'],
+['იმერული ყველი',240,18,18,1,'','D'],
+['ნადუღი',180,10,15,3,'კოვზი:30','D'],
+['მაწონი (3.2%)',60,3,3.2,4,'ჭიქა:200','D'],
+['ხაჭო (5%)',121,17,5,1.8,'','D'],
+['რძე (2.5%)',52,2.9,2.5,4.7,'ჭიქა:250','D'],
+['კეფირი (2.5%)',51,3,2.5,4,'ჭიქა:250','D'],
+['ბერძნული იოგურტი (2%)',73,10,2,3.6,'','D'],
+['კვერცხი',143,12.6,9.5,0.7,'ცალი:50','M'],
+['ქათმის მკერდი (მოხარშული)',165,31,3.6,0,'','M'],
+['ქათმის ბარკალი (უტყავო)',175,24,8,0,'','M'],
+['საქონლის ხორცი',250,26,15,0,'','M'],
+['ღორის ხორცი (მჭლე)',240,27,14,0,'','M'],
+['ორაგული',208,20,13,0,'','M'],
+['კალმახი',150,21,7,0,'','M'],
+['თინუსი (საკუთარ წვენში)',116,26,0.8,0,'ქილა:130','M'],
+['ბრინჯი (მოხარშული)',130,2.7,0.3,28,'','G'],
+['წიწიბურა (მოხარშული)',110,4.2,1.1,21,'','G'],
+['მაკარონი (მოხარშული)',158,5.8,0.9,31,'','G'],
+['შვრიის ფანტელი (მშრალი)',380,13,7,66,'კოვზი:10','G'],
+['კარტოფილი (მოხარშული)',87,1.9,0.1,20,'ცალი:150','V'],
+['კარტოფილი (შემწვარი)',310,3.4,15,41,'','V'],
+['პომიდორი',18,0.9,0.2,3.9,'ცალი:120','V'],
+['კიტრი',15,0.7,0.1,3.6,'ცალი:120','V'],
+['კიტრი-პომიდვრის სალათი ზეთით',80,1,6,4,'','V'],
+['კომბოსტო',25,1.3,0.1,5.8,'','V'],
+['სტაფილო',41,0.9,0.2,9.6,'ცალი:70','V'],
+['ბროკოლი',34,2.8,0.4,7,'','V'],
+['ვაშლი',52,0.3,0.2,14,'ცალი:180','F'],
+['ბანანი',89,1.1,0.3,23,'ცალი:120','F'],
+['ფორთოხალი',47,0.9,0.1,12,'ცალი:180','F'],
+['მანდარინი',53,0.8,0.3,13,'ცალი:80','F'],
+['ხურმა',70,0.6,0.2,19,'ცალი:170','F'],
+['ყურძენი',69,0.7,0.2,18,'','F'],
+['ბროწეული',83,1.7,1.2,19,'ცალი:250','F'],
+['ნიგოზი',654,15,65,14,'ცალი:5','F'],
+['თხილი',628,15,61,17,'მუჭა:30','F'],
+['ჩურჩხელა',410,6,15,60,'ცალი:100','S'],
+['გოზინაყი',520,12,38,35,'ნაჭერი:30','S'],
+['თაფლი',304,0.3,0,82,'კოვზი:20','S'],
+['შაქარი',387,0,0,100,'კოვზი:5','S'],
+['მწარე შოკოლადი',546,5,31,61,'ფილა:100','S'],
+['ზეითუნის ზეთი',884,0,100,0,'კოვზი:13','O'],
+['მზესუმზირის ზეთი',884,0,100,0,'კოვზი:13','O'],
+['კარაქი',717,0.9,81,0.1,'კოვზი:10','O'],
+['ტყემალი',50,0.5,0.2,12,'კოვზი:15','O'],
+['აჯიკა',60,1.5,3,7,'კოვზი:15','O'],
+['ყავა (შავი)',2,0.1,0,0,'ჭიქა:200','R'],
+['ჩაი (უშაქრო)',1,0,0,0.2,'ჭიქა:250','R'],
+['ლიმონათი',45,0,0,11,'ბოთლი:500','R'],
+['ფორთოხლის წვენი',45,0.7,0.2,10,'ჭიქა:250','R'],
+['წითელი ღვინო',85,0.1,0,2.6,'ბოკალი:150','R'],
+['თეთრი ღვინო',82,0.1,0,2.6,'ბოკალი:150','R'],
+['ლუდი',43,0.5,0,3.6,'ბოთლი:500','R'],
+['ჭაჭა',230,0,0,0,'სირჩა:50','R'],
+['ხაჭაპური ფენოვანი',360,11,22,30,'ნაჭერი:150','B'],
+['ხაბიზგინა (ოსური ხაჭაპური)',260,9,11,32,'ნაჭერი:130','B'],
+['ლობიანი რაჭული (ლორით)',290,10,12,36,'ნაჭერი:130','B'],
+['ფხლოვანი',240,9,10,30,'ნაჭერი:130','B'],
+['ჭვიშტარი',330,11,18,32,'ცალი:100','B'],
+['ღვეზელი (კარტოფილის)',270,6,12,35,'ცალი:100','B'],
+['ღვეზელი (ხორცის)',290,11,15,28,'ცალი:100','B'],
+['ფუნთუშა ყველით',320,10,14,38,'ცალი:100','B'],
+['ლავაში',275,9,1.2,56,'ცალი:80','B'],
+['მადაური პური',260,8,2,52,'ნაჭერი:40','B'],
+['პური (ჭვავის)',230,7,1.5,46,'ნაჭერი:30','B'],
+['კრუასანი',410,8,21,46,'ცალი:60','B'],
+['პიცა',270,11,10,33,'ნაჭერი:110','B'],
+['ხინკალი (ყველის)',220,10,8,27,'ცალი:50','K'],
+['მწვადი (საქონლის)',230,28,13,0,'','K'],
+['მწვადი (ბატკნის)',290,24,21,0,'','K'],
+['წიწილა ტაბაკა',240,24,15,0,'','K'],
+['კუჭმაჭი',190,14,14,3,'','K'],
+['ოსტრი',160,13,10,5,'','K'],
+['ჩანახი',120,8,7,7,'','K'],
+['ხაში',110,10,7,1,'','K'],
+['ჩიხირთმა',70,5,4,3,'','K'],
+['ბოზბაში',90,6,5,6,'','K'],
+['ქინძმარი',120,12,6,4,'','K'],
+['შილაპლავი',190,8,8,22,'','K'],
+['ფლავი',200,7,8,26,'','K'],
+['ტოლმა',180,10,11,9,'ცალი:40','K'],
+['გუფთა',230,15,15,8,'ცალი:50','K'],
+['გებჟალია',230,14,17,4,'','K'],
+['სოკო კეცზე სულგუნით',190,10,15,4,'','K'],
+['ფხალი (მწვანე ლობიოს)',160,5,13,8,'ბურთულა:40','K'],
+['ფხალი (კომბოსტოს)',150,4,12,7,'ბურთულა:40','K'],
+['ფხალი (ჭინჭრის)',150,6,12,5,'ბურთულა:40','K'],
+['მწვანე ლობიო კვერცხით',110,6,7,6,'','K'],
+['ჭარხლის სალათი ნიგვზით',160,4,12,10,'','K'],
+['ოლივიე',190,5,16,7,'','K'],
+['ვინეგრეტი',90,2,5,10,'','K'],
+['ერბოკვერცხი',190,12,15,1,'','K'],
+['ბლინი (უბრალო)',230,6,9,30,'ცალი:50','K'],
+['ბლინი (ხორცით)',230,10,11,22,'ცალი:80','K'],
+['ბლინი (ხაჭოთი)',210,9,8,25,'ცალი:80','K'],
+['კარტოფილის პიურე',105,2,4,15,'','K'],
+['შემწვარი კარტოფილი სოკოთი',180,3,10,19,'','K'],
+['შაურმა',220,10,10,22,'ცალი:400','K'],
+['ჰამბურგერი',250,13,11,25,'ცალი:220','K'],
+['ყველი ქობი',350,24,28,1,'','D'],
+['გუდის ყველი',330,22,27,1,'','D'],
+['დამბალხაჭო',300,20,24,1,'','D'],
+['ტენილი',330,22,26,2,'','D'],
+['მოცარელა',280,22,21,2,'','D'],
+['არაჟანი (20%)',206,2.8,20,3.2,'კოვზი:20','D'],
+['არაჟანი (15%)',160,2.6,15,3,'კოვზი:20','D'],
+['ნაღები (33%)',320,2.2,33,3,'კოვზი:15','D'],
+['ხაჭო (9%)',159,16,9,2,'','D'],
+['ხაჭო (უცხიმო)',71,16,0.6,1.5,'','D'],
+['მაწონი (1.5%)',45,3,1.5,4.2,'ჭიქა:200','D'],
+['რძე (3.2%)',60,3,3.2,4.7,'ჭიქა:250','D'],
+['თანი',27,1.4,1.5,2,'ჭიქა:250','D'],
+['იოგურტი (ხილის)',90,3,2.5,14,'ჭიქა:150','D'],
+['ქათმის ფრთა',290,27,19,0,'ცალი:40','M'],
+['ქათამი (ტყავით, მოხარშული)',220,24,13,0,'','M'],
+['ინდაური',160,29,4,0,'','M'],
+['ბატკნის ხორცი',280,24,20,0,'','M'],
+['ქათმის ღვიძლი',170,25,6,1,'','M'],
+['ძეხვი (მოხარშული)',260,12,22,2,'ნაჭერი:20','M'],
+['სოსისი',260,11,23,2,'ცალი:50','M'],
+['ლორი',230,17,17,1,'ნაჭერი:20','M'],
+['ბასტურმა',250,30,13,1,'ნაჭერი:10','M'],
+['სკუმბრია (შებოლილი)',220,19,16,0,'','M'],
+['ქაშაყი',220,17,17,0,'','M'],
+['ზუთხი',160,17,10,0,'','M'],
+['კრევეტი',99,24,0.3,0.2,'','M'],
+['ლობიო (მოხარშული, უბრალო)',127,8.7,0.5,22.8,'','G'],
+['ოსპი (მოხარშული)',116,9,0.4,20,'','G'],
+['ცერცვი (მოხარშული)',118,8,0.4,21,'','G'],
+['ნუტი (მოხარშული)',164,9,2.6,27,'','G'],
+['ბრინჯი (მშრალი)',360,7,0.6,79,'','G'],
+['წიწიბურა (მშრალი)',340,13,3.4,71,'','G'],
+['მაკარონი (მშრალი)',371,13,1.5,75,'','G'],
+['ბულგური (მოხარშული)',83,3,0.2,19,'','G'],
+['სიმინდის ფქვილი',365,8,3.9,76,'','G'],
+['ხორბლის ფქვილი',364,10,1,76,'','G'],
+['შვრიის ფაფა რძეზე',100,4,3,15,'','G'],
+['მანანის ფაფა რძეზე',98,3,3,15,'','G'],
+['სიმინდი (მოხარშული)',96,3.4,1.5,21,'ტარო:150','V'],
+['ბადრიჯანი',25,1,0.2,6,'ცალი:250','V'],
+['ბადრიჯანი (შემწვარი)',160,1.5,13,9,'','V'],
+['ბულგარული წიწაკა',26,1,0.3,6,'ცალი:150','V'],
+['ხახვი',40,1.1,0.1,9,'ცალი:100','V'],
+['ნიორი',149,6.4,0.5,33,'კბილი:4','V'],
+['ისპანახი',23,2.9,0.4,3.6,'','V'],
+['ჭარხალი (მოხარშული)',44,1.7,0.2,10,'ცალი:150','V'],
+['მწვანე ლობიო',31,1.8,0.2,7,'','V'],
+['სოკო (შამპინიონი)',22,3.1,0.3,3.3,'','V'],
+['ყაბაყი',17,1.2,0.3,3.1,'','V'],
+['ყვავილოვანი კომბოსტო',25,1.9,0.3,5,'','V'],
+['მწვანილი (ქინძი, ოხრახუში)',30,2.5,0.6,4,'კონა:30','V'],
+['სალათის ფურცელი',15,1.4,0.2,2.9,'','V'],
+['ბოლოკი',16,0.7,0.1,3.4,'','V'],
+['ჯონჯოლი',40,2,1,6,'','V'],
+['მჟავე კომბოსტო',20,1,0.1,4,'','V'],
+['მწნილი (კიტრის)',15,0.5,0.1,3,'ცალი:60','V'],
+['ზეთისხილი',115,0.8,11,6,'ცალი:4','V'],
+['ატამი',39,0.9,0.3,10,'ცალი:150','F'],
+['გარგარი',48,1.4,0.4,11,'ცალი:45','F'],
+['ქლიავი',46,0.7,0.3,11,'ცალი:30','F'],
+['ალუბალი',50,1,0.3,12,'','F'],
+['ბალი',63,1,0.2,16,'','F'],
+['მარწყვი',32,0.7,0.3,7.7,'','F'],
+['ნესვი',34,0.8,0.2,8,'','F'],
+['საზამთრო',30,0.6,0.2,7.6,'','F'],
+['მსხალი',57,0.4,0.1,15,'ცალი:170','F'],
+['ლეღვი',74,0.8,0.3,19,'ცალი:50','F'],
+['კივი',61,1.1,0.5,15,'ცალი:75','F'],
+['ფეიხოა',55,1,0.6,13,'ცალი:40','F'],
+['კომში',57,0.4,0.1,15,'ცალი:250','F'],
+['ლიმონი',29,1.1,0.3,9,'ცალი:100','F'],
+['თუთა',43,1.4,0.4,10,'','F'],
+['ქიშმიში',299,3,0.5,79,'მუჭა:30','F'],
+['ჩირი (ქლიავის)',240,2.2,0.4,64,'ცალი:8','F'],
+['ჩირი (ვაშლის)',243,0.9,0.3,66,'','F'],
+['ფინიკი',282,2.5,0.4,75,'ცალი:8','F'],
+['ნუში',579,21,50,22,'მუჭა:30','F'],
+['მიწის თხილი',567,26,49,16,'მუჭა:30','F'],
+['მზესუმზირა (გარჩეული)',584,21,51,20,'მუჭა:30','F'],
+['ფისტა',560,20,45,28,'მუჭა:30','F'],
+['ფელამუში',150,1,0.5,35,'','S'],
+['ტყლაპი',300,2,1,75,'ნაჭერი:20','S'],
+['ნიგვზის მურაბა',260,2,2,62,'კოვზი:20','S'],
+['მურაბა (ხილის)',260,0.4,0.2,65,'კოვზი:20','S'],
+['ნაზუქი',350,7,10,58,'ნაჭერი:80','S'],
+['ქადა',420,6,20,55,'ნაჭერი:60','S'],
+['ნამცხვარი ნაპოლეონი',400,5,23,44,'ნაჭერი:120','S'],
+['ტორტი (კრემიანი)',380,5,20,45,'ნაჭერი:120','S'],
+['ნაყინი',207,3.5,11,24,'ცალი:80','S'],
+['ვაფლი',520,6,28,62,'ცალი:20','S'],
+['ორცხობილა',440,7,15,70,'ცალი:10','S'],
+['რძიანი შოკოლადი',535,7.6,30,59,'ფილა:100','S'],
+['შოკოლადის პასტა',540,6,31,57,'კოვზი:20','S'],
+['ჩიფსი',536,7,35,53,'შეკვრა:70','S'],
+['მინერალური წყალი',0,0,0,0,'ბოთლი:500','R'],
+['კომპოტი',45,0.2,0,11,'ჭიქა:250','R'],
+['გაზიანი სასმელი (შაქრიანი)',42,0,0,10.6,'ბოთლი:500','R'],
+['გაზიანი სასმელი (უშაქრო)',0.4,0,0,0.1,'ბოთლი:500','R'],
+['კაპუჩინო',40,2,2,3.5,'ჭიქა:250','R'],
+['ხსნადი ყავა 3-ში-1',450,3,14,75,'პაკეტი:18','R'],
+['კაკაო რძით',80,3.4,3,10,'ჭიქა:250','R'],
+['ღვინო (ნახევრად ტკბილი)',95,0.1,0,4.5,'ბოკალი:150','R'],
+['არაყი',235,0,0,0,'სირჩა:50','R'],
+['კონიაკი',240,0,0,0,'სირჩა:50','R'],
+['მაიონეზი',680,1,75,2.6,'კოვზი:15','O'],
+['კეჩუპი',100,1.5,0.2,24,'კოვზი:15','O'],
+['ბაჟე',300,7,27,8,'კოვზი:20','O'],
+['საწებელი (პომიდვრის)',45,1.5,1,7,'კოვზი:20','O'],
+['არაქისის კარაქი',590,25,50,20,'კოვზი:15','O'],
+['პროტეინის ფხვნილი',380,75,6,9,'კოვზი:30','O'],
 ];
-const BUILTIN=FOODS_RAW.map((a,i)=>({id:'b'+i,name:a[0],k:a[1],p:a[2],f:a[3],c:a[4],
+const CATS=[['K','კერძები'],['B','ცომეული და პური'],['D','რძის ნაწარმი'],['M','ხორცი, თევზი, კვერცხი'],['G','მარცვლეული, პარკოსნები'],['V','ბოსტნეული'],['F','ხილი, თხილეული'],['S','ტკბილეული'],['R','სასმელები'],['O','სოუსები, ზეთები, სხვა']];
+// ids are the row position: keep existing rows in place and add new ones at the end
+const BUILTIN=FOODS_RAW.map((a,i)=>({id:'b'+i,name:a[0],k:a[1],p:a[2],f:a[3],c:a[4],cat:a[6],
   units:a[5]?[{n:a[5].split(':')[0],g:+a[5].split(':')[1]}]:[]}));
 
 const MEALS=['საუზმე','სადილი','ვახშამი','წახემსება'];
@@ -330,10 +510,11 @@ function dataQuality(){
   for(let x=from;x<today();x=addDays(x,1)){if(dayCounts(x))n++;if(S.weights[x]!=null)w++}
   return {n,w,ok:n>=7&&w>=3};
 }
-function computeTargets(E){
-  const p=S.profile;const dir=p.goal==='lose'?-1:p.goal==='gain'?1:0;
+function computeTargets(E,p=S.profile,w=currentWeight()){
+const dir=p.goal==='lose'?-1:p.goal==='gain'?1:0;
   let k=E+dir*p.rate*KCAL_PER_KG/7;k=Math.max(p.sex==='m'?1500:1200,k);k=Math.round(k/10)*10;
-  const w=currentWeight();const P=r0(p.proteinPerKg*w);const F=r0(k*p.fatPct/100/9);
+  const h=p.height/100,pw=w/(h*h)>30?27*h*h:w; // very high BMI: base protein on a moderate reference weight
+  const P=r0(p.proteinPerKg*pw);const F=r0(k*p.fatPct/100/9);
   const C=Math.max(0,r0((k-P*4-F*9)/4));
   return {k,p:P,f:F,c:C};
 }
@@ -477,6 +658,8 @@ V.plan=()=>{
     <button class="btn primary block" style="margin-top:12px" data-act="checkin">ახალი გეგმის გამოყენება</button></section>`:''}
   <section class="card"><h3>დღიური მიზანი</h3>
     <div class="tg"><div><b>${T.k}</b><span>კკალ</span></div><div><b style="color:var(--p)">${T.p}</b><span>ცილა, გ</span></div><div><b style="color:var(--f)">${T.f}</b><span>ცხიმი, გ</span></div><div><b style="color:var(--c)">${T.c}</b><span>ნახშ., გ</span></div></div>
+    ${(()=>{const tw=p.survey&&p.survey.targetW;if(!tw||p.goal==='maintain')return '';const w=currentWeight(),left=p.goal==='lose'?w-tw:tw-w;
+      return left<=0?`<p class="note">🎯 სამიზნე წონა (${r1(tw)} კგ) მიღწეულია!</p>`:`<p class="note">სამიზნე წონა ${r1(tw)} კგ — დარჩა ${r1(left)} კგ, დაახლოებით ${Math.ceil(left/p.rate)} კვირა.</p>`})()}
     <p class="note">${S.mode==='auto'?`შეფასებული ხარჯი: ${r0(E)} კკალ. შემდეგი განახლება: ${due?'ახლა':dayLabel(next)}.`:'ხელით დაყენებული მიზანი — ავტომატურად არ იცვლება.'}</p></section>
   <section class="card form"><h3>რეჟიმი</h3>
     <div class="seg"><button class="${S.mode==='auto'?'on':''}" data-act="mode" data-v="auto">ავტომატური</button><button class="${S.mode==='manual'?'on':''}" data-act="mode" data-v="manual">ხელით</button></div>
@@ -496,12 +679,15 @@ V.plan=()=>{
 
 V.more=()=>{
   const p=S.profile;
-  return `<section class="card form"><h3>პროფილი</h3>
-    <div class="grid2"><label>სქესი<select data-change="sex">${opt('m','მამრობითი',p.sex)}${opt('f','მდედრობითი',p.sex)}</select></label>
-    <label>ასაკი<input type="number" inputmode="numeric" data-change="age" value="${p.age}"></label></div>
-    <label>სიმაღლე, სმ<input type="number" inputmode="numeric" data-change="height" value="${p.height}"></label>
-    <label>აქტივობა<select data-change="act">${ACT.map(([v,l])=>opt(v,l,p.activity)).join('')}</select></label>
-    <p class="note">პროფილი მხოლოდ საწყის შეფასებას ცვლის. შემდეგ ხარჯს აპი შენი მონაცემებიდან თვითონ ითვლის.</p></section>
+  const q=p.survey;
+  return `<section class="card"><h3>პროფილი</h3>
+    <div class="bd"><span class="mute">სქესი, ასაკი</span><b>${p.sex==='m'?'მამრ.':'მდედრ.'}, ${p.age}</b>
+    <span class="mute">სიმაღლე</span><b>${p.height} სმ</b>
+    ${q?`<span class="mute">დღის ტიპი</span><b>${JOB[q.job][1]}</b>
+    <span class="mute">ვარჯიში</span><b>${q.freq?`${{1.5:'1–2',3.5:'3–4',5.5:'5+'}[q.freq]||q.freq}-ჯერ, ${TTYPE[q.ttype][1].toLowerCase()}`:'არა'}</b>
+    <span class="mute">გამოკითხვით TDEE</span><b>${q.tdee} კკალ</b>`:''}</div>
+    <button class="btn ghost block" style="margin-top:12px" data-act="svStart">${q?'გამოკითხვის თავიდან გავლა':'გაიარე გამოკითხვა ზუსტი საწყისი შეფასებისთვის'}</button>
+    <p class="note">გამოკითხვა ცვლის საწყის შეფასებას და მიზანს. შემდეგ ხარჯს აპი შენი მონაცემებიდან თვითონ ითვლის — ჩანაწერები არ იშლება.</p></section>
   <section class="card list"><h3>ჩემი პროდუქტები და რეცეპტები</h3>
     ${S.foods.length?S.foods.map(f=>`<div class="li"><span>${esc(f.name)}<br><small class="mute">${f.recipe?'რეცეპტი · ულუფა '+r0(f.units[0].g)+' გ · '+r0(f.k*f.units[0].g/100)+' კკალ':'100 გ: '+r0(f.k)+' კკალ'}</small></span><button class="btn ghost" data-act="${f.recipe?'editRecipe':'editFood'}" data-id="${f.id}">შეცვლა</button></div>`).join(''):'<div class="empty">ჯერ არაფერი დაგიმატებია</div>'}
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="newFood">+ პროდუქტი</button><button class="btn ghost" data-act="newRecipe">+ რეცეპტი</button></div></section>
@@ -514,33 +700,109 @@ V.more=()=>{
 };
 
 function render(){
-  if(!S)return renderOnboard();
+  if(SV)return renderSurvey();
+  if(!S)return startSurvey(false);
   const titles={diary:'დღიური',weight:'წონა',stats:'ანალიზი',plan:'გეგმა',more:'მეტი'};
   $('#app').innerHTML=`<header class="top"><h1>${titles[tab]}</h1><span class="mute">ბალანსი</span></header>${V[tab]()}
   <nav class="tabs"><div class="in">${TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('')}</div></nav>`;
 }
 
-function renderOnboard(){
-  $('#app').innerHTML=`<div class="onb"><img class="logo" src="icon-192.png" alt=""><h1>ბალანსი</h1>
-  <p class="mute">კვების დღიური, რომელიც შენი ნაჭამიდან და წონიდან თვითონ სწავლობს, რამდენ კალორიას წვავ — და ამის მიხედვით ყოველ კვირა ასწორებს გეგმას.</p>
-  <form class="card form" id="onb">
-    <div class="grid2"><label>სქესი<select name="sex">${opt('m','მამრობითი')}${opt('f','მდედრობითი')}</select></label>
-    <label>ასაკი<input name="age" type="number" inputmode="numeric" min="14" max="100" required></label>
-    <label>სიმაღლე, სმ<input name="height" type="number" inputmode="numeric" min="120" max="230" required></label>
-    <label>წონა, კგ<input name="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required></label></div>
-    <label>აქტივობა<select name="act">${ACT.map(([v,l])=>opt(v,l,1.375)).join('')}</select></label>
-    <label>მიზანი<select name="goal">${opt('lose','წონის კლება','lose')}${opt('maintain','შენარჩუნება')}${opt('gain','წონის მატება')}</select></label>
-    <label>ტემპი<select name="rate">${[0.25,0.5,0.75,1].map(r=>opt(r,r+' კგ კვირაში',0.5)).join('')}</select></label>
-    <button class="btn primary block">დაწყება</button></form></div>`;
-  $('#onb').onsubmit=e=>{
-    e.preventDefault();const f=new FormData(e.target);
-    const p={sex:f.get('sex'),age:+f.get('age'),height:+f.get('height'),weight0:num(f.get('weight')),activity:+f.get('act'),
-      goal:f.get('goal'),rate:f.get('goal')==='gain'?Math.min(0.5,+f.get('rate')):+f.get('rate'),proteinPerKg:1.8,fatPct:30};
-    const t=today();
-    S={v:1,profile:p,startDate:t,initialTDEE:Math.round(mifflin(p,p.weight0)*p.activity),weights:{[t]:p.weight0},
-      log:{},foods:[],recents:[],mode:'auto',lastCheckin:t,history:[],targets:null};
-    S.targets=computeTargets(S.initialTDEE);S.history.push({date:t,E:S.initialTDEE,...S.targets});save();render();
-  };
+/* ---------- questionnaire & TDEE ---------- */
+const JOB={desk:[1.2,'ძირითადად ვზივარ','ოფისი, სწავლა, მანქანის მართვა'],mixed:[1.3,'ვზივარ და დავდივარ','მასწავლებელი, გაყიდვები, სახლის საქმე'],feet:[1.4,'ძირითადად ფეხზე ვარ','მიმტანი, ექთანი, მაღაზია'],heavy:[1.55,'მძიმე ფიზიკური შრომა','მშენებლობა, სოფლის მეურნეობა, საწყობი']};
+const STEPS={lt4:[0,'4 000-მდე'],s4:[.05,'4 000 – 8 000'],s8:[.12,'8 000 – 12 000'],s12:[.2,'12 000-ზე მეტი'],unk:[0,'არ ვიცი']};
+const TTYPE={strength:[5,'ძალოვანი','ტრენაჟორები, თავისუფალი წონა'],cardio:[7,'კარდიო','სირბილი, ველოსიპედი, ცურვა'],mixed:[6,'შერეული','ფიტნესი, კროსფიტი, ჯგუფური'],intense:[8.5,'ინტენსიური სპორტი','ფეხბურთი, კალათბურთი, ორთაბრძოლა']};
+const DIET={bal:[30,1.8,'დაბალანსებული','ცხიმი ~30%, დანარჩენი ნახშირწყლები'],highprot:[28,2.2,'მეტი ცილა','კუნთის შენარჩუნება/ზრდისთვის'],lowcarb:[40,2.0,'ნაკლები ნახშირწყალი','ცხიმი ~40%'],lowfat:[22,1.8,'ნაკლები ცხიმი','ცხიმი ~22%, მეტი ნახშირწყალი']};
+function tdeeFrom(a){
+  const w=+a.weight,mif=10*w+6.25*a.height-5*a.age+(a.sex==='m'?5:-161),bf=num(a.bf);
+  // with a body-fat estimate, average Mifflin-St Jeor with Katch-McArdle (lean-mass based)
+  const bmr=bf?(mif+370+21.6*w*(1-bf/100))/2:mif;
+  const stepAdd=STEPS[a.steps][0]*({desk:1,mixed:.7,feet:.4,heavy:.3}[a.job]); // active jobs already include much walking
+  const daily=bmr*(JOB[a.job][0]+stepAdd);
+  const ex=a.freq?a.freq*a.mins*(TTYPE[a.ttype][0]-1)*3.5*w/200/7:0; // MET minutes above rest, per day
+  return {bmr:r0(bmr),daily:r0(daily-bmr),ex:r0(ex),total:Math.round((daily+ex)/10)*10};
+}
+function dietParams(a){const d=DIET[a.diet];let ppk=d[1];
+  if(a.diet==='bal'&&a.freq>=3&&(a.ttype==='strength'||a.ttype==='mixed'))ppk=2.0;
+  if(a.diet==='bal'&&!a.freq&&a.goal==='maintain')ppk=1.6;
+  return {fat:d[0],ppk}}
+function surveyProfile(a){const T=tdeeFrom(a),d=dietParams(a);
+  return {sex:a.sex,age:+a.age,height:+a.height,weight0:+a.weight,activity:T.total/T.bmr,goal:a.goal,rate:a.goal==='maintain'?0.5:+a.rate,
+    proteinPerKg:d.ppk,fatPct:d.fat,survey:{bf:num(a.bf),job:a.job,steps:a.steps,freq:a.freq,ttype:a.ttype,mins:a.mins,targetW:num(a.targetW),diet:a.diet,bmr:T.bmr,tdee:T.total,date:today()}}}
+function weeksTo(w,t,rate){return rate>0&&t?Math.abs(w-t)/rate:null}
+
+let SV=null;
+const SV_STEPS=['intro','sex','body','bf','job','steps','train','goal','diet','result'];
+function startSurvey(retake){
+  const p=S&&S.profile,q=(p&&p.survey)||{};
+  SV={i:retake?1:0,retake:!!retake,a:{sex:p?p.sex:null,age:p?p.age:'',height:p?p.height:'',weight:retake?r1(currentWeight()):'',bf:q.bf??'',
+    job:q.job||null,steps:q.steps||null,freq:q.freq??null,ttype:q.ttype||'strength',mins:q.mins||60,goal:p?p.goal:null,rate:p?p.rate:0.5,targetW:q.targetW??'',diet:q.diet||null}};
+  render();scrollTo(0,0);
+}
+function renderSurvey(){
+  const st=SV_STEPS[SV.i],a=SV.a,n=SV_STEPS.length-1;
+  const ch=(k,v,t,d)=>`<button class="ch ${String(a[k])===String(v)?'on':''}" data-act="svPick" data-k="${k}" data-v="${v}">${t}${d?`<small>${d}</small>`:''}</button>`;
+  const seg=(k,list)=>`<div class="seg">${list.map(([v,l])=>`<button class="${String(a[k])===String(v)?'on':''}" data-act="svPick" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const inp=(k,l,attrs)=>`<label>${l}<input data-input="sv" name="${k}" value="${esc(a[k])}" ${attrs}></label>`;
+  let b='';
+  if(st==='intro')b=`<img src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:16px;margin-top:10px"><h1>ბალანსი</h1>
+    <p class="mute" style="margin:0">კვების დღიური, რომელიც შენი ნაჭამიდან და წონიდან სწავლობს, რამდენ კალორიას წვავ.</p>
+    <div class="card" style="margin:6px 0 0"><h3>დავიწყოთ მოკლე გამოკითხვით</h3><p class="note">8 კითხვა, დაახლოებით 1 წუთი. პასუხებით გამოვთვლით შენს დღიურ ენერგიის ხარჯს (TDEE) — რამდენ კალორიას წვავ დღეში — და შევადგენთ საწყის გეგმას. შემდეგ აპი მას შენი რეალური მონაცემებით დააზუსტებს.</p></div>`;
+  if(st==='sex')b=`<h2>სქესი</h2><p class="lead">საჭიროა ძირითადი ცვლის გამოსათვლელად.</p><div class="chs">${ch('sex','m','მამრობითი')}${ch('sex','f','მდედრობითი')}</div>`;
+  if(st==='body')b=`<h2>შენ შესახებ</h2><p class="lead">წონა საუკეთესოა დილით, საჭმლამდე.</p><div class="card form" style="margin:0">
+    ${inp('age','ასაკი','type="number" inputmode="numeric" min="14" max="100"')}${inp('height','სიმაღლე, სმ','type="number" inputmode="numeric"')}${inp('weight','წონა, კგ','type="number" inputmode="decimal" step="0.1"')}</div>`;
+  if(st==='bf')b=`<h2>ცხიმის პროცენტი</h2><p class="lead">არასავალდებულოა. თუ იცი (მაგ. ჭკვიანი სასწორიდან ან გაზომვით), გამოთვლა ზუსტდება. თუ არა — გამოტოვე.</p>
+    <div class="card form" style="margin:0">${inp('bf','ცხიმი, %','type="number" inputmode="decimal" step="0.5" placeholder="მაგ. 22"')}
+    <p class="note" style="margin:0">დაახლოებით: მამაკაცი — 10–15% ათლეტური, 15–22% საშუალო, 25%+ ჭარბი; ქალი — 18–24% ათლეტური, 25–31% საშუალო, 32%+ ჭარბი.</p></div>`;
+  if(st==='job')b=`<h2>როგორია შენი ჩვეულებრივი დღე?</h2><p class="lead">ვარჯიშის გარდა — სამსახური, სწავლა, საქმეები.</p><div class="chs">${Object.entries(JOB).map(([k,v])=>ch('job',k,v[1],v[2])).join('')}</div>`;
+  if(st==='steps')b=`<h2>დაახლოებით რამდენ ნაბიჯს დგამ დღეში?</h2><p class="lead">ტელეფონი ან საათი ხშირად ითვლის. თუ არ იცი — „არ ვიცი“.</p><div class="chs">${Object.entries(STEPS).map(([k,v])=>ch('steps',k,v[1])).join('')}</div>`;
+  if(st==='train')b=`<h2>რამდენჯერ ვარჯიშობ კვირაში?</h2>${seg('freq',[[0,'არა'],[1.5,'1–2'],[3.5,'3–4'],[5.5,'5+']])}
+    ${a.freq>0?`<h3 style="margin-top:6px">ვარჯიშის ტიპი</h3><div class="chs">${Object.entries(TTYPE).map(([k,v])=>ch('ttype',k,v[1],v[2])).join('')}</div>
+    <h3 style="margin-top:6px">ერთი ვარჯიშის ხანგრძლივობა</h3>${seg('mins',[[30,'30 წთ'],[45,'45 წთ'],[60,'1 სთ'],[90,'1.5 სთ']])}`:''}`;
+  if(st==='goal'){const rates=a.goal==='gain'?[0.1,0.25,0.5]:[0.25,0.5,0.75,1];if(a.goal&&a.goal!=='maintain'&&!rates.includes(+a.rate))a.rate=rates[1];
+    b=`<h2>რა არის შენი მიზანი?</h2><div class="chs">${ch('goal','lose','წონის კლება')}${ch('goal','maintain','წონის შენარჩუნება')}${ch('goal','gain','წონის მატება','კუნთის ზრდა')}</div>
+    ${a.goal&&a.goal!=='maintain'?`<h3 style="margin-top:6px">ტემპი, კგ კვირაში</h3>${seg('rate',rates.map(r=>[r,String(r)]))}
+    <p class="note" style="margin:0">≈ ${r0(a.rate*KCAL_PER_KG/7)} კკალ დღეში ${a.goal==='lose'?'ნაკლები':'მეტი'}, ვიდრე წვავ.${a.goal==='lose'&&a.rate>=0.75?' სწრაფი ტემპი უფრო რთული შესანარჩუნებელია.':''}</p>
+    <div class="card form" style="margin:6px 0 0">${inp('targetW','სამიზნე წონა, კგ (არასავალდებულო)','type="number" inputmode="decimal" step="0.1"')}</div>`:''}`;}
+  if(st==='diet')b=`<h2>როგორ გირჩევნია კვება?</h2><p class="lead">განსაზღვრავს ცილის, ცხიმის და ნახშირწყლის თანაფარდობას. შემდეგ „გეგმაში“ შეცვლა შეიძლება.</p><div class="chs">${Object.entries(DIET).map(([k,v])=>ch('diet',k,v[2],v[3])).join('')}</div>`;
+  if(st==='result'){
+    const T=tdeeFrom(a),prof=surveyProfile(a),t=computeTargets(T.total,prof,+a.weight),wk=weeksTo(+a.weight,num(a.targetW),a.goal==='maintain'?0:+a.rate);
+    b=`<h2>შენი დღიური ხარჯი</h2><div class="card" style="margin:0"><div class="bd">
+      <span>ძირითადი ცვლა (BMR)<br><small class="mute">ორგანიზმის მუშაობა მოსვენებულ მდგომარეობაში</small></span><b>${T.bmr}</b>
+      <span>ყოველდღიური მოძრაობა და საჭმლის მონელება</span><b>${T.daily}</b>
+      <span>ვარჯიში<br><small class="mute">კვირის საშუალო დღეზე</small></span><b>${T.ex}</b>
+      <span class="tot">სულ (TDEE)</span><b class="tot">${T.total} კკალ</b></div></div>
+    <h2>საწყისი გეგმა</h2><div class="card" style="margin:0"><div class="tg"><div><b>${t.k}</b><span>კკალ</span></div><div><b style="color:var(--p)">${t.p}</b><span>ცილა, გ</span></div><div><b style="color:var(--f)">${t.f}</b><span>ცხიმი, გ</span></div><div><b style="color:var(--c)">${t.c}</b><span>ნახშ., გ</span></div></div>
+      ${wk?`<p class="note">სამიზნე წონამდე (${r1(num(a.targetW))} კგ) დაახლოებით ${Math.ceil(wk)} კვირა — ${fmtDate(addDays(today(),Math.ceil(wk*7)))}.</p>`:''}
+      <p class="note">ეს ფორმულით გამოთვლილი საწყისი შეფასებაა. 2–3 კვირაში, შენი კვებისა და წონის მიხედვით, აპი ხარჯს დააზუსტებს და გეგმას ყოველკვირა შეასწორებს.</p></div>`;}
+  $('#app').innerHTML=`<div class="sv"><div class="svtop">${SV.i>(SV.retake?1:0)?'<button class="nav" data-act="svBack" aria-label="უკან">‹</button>':'<span class="sp"></span>'}
+    <div class="prog"><i style="width:${SV.i/n*100}%"></i></div>${SV.retake?'<button class="nav" data-act="svCancel" aria-label="გაუქმება">×</button>':'<span class="sp"></span>'}</div>
+    ${b}<button class="btn primary block go" data-act="svNext">${st==='intro'?'დაწყება':st==='result'?(SV.retake?'გეგმის განახლება':'აპის გამოყენების დაწყება'):st==='bf'&&!num(a.bf)?'გამოტოვება':'გაგრძელება'}</button></div>`;
+}
+function svCheck(){
+  const a=SV.a,st=SV_STEPS[SV.i];
+  if(st==='sex'&&!a.sex)return 'აირჩიე სქესი';
+  if(st==='body'){if(!(+a.age>=14&&+a.age<=100))return 'შეიყვანე ასაკი (14–100)';if(!(+a.height>=120&&+a.height<=230))return 'შეიყვანე სიმაღლე სმ-ში';const w=num(a.weight);if(!(w>=30&&w<=300))return 'შეიყვანე წონა კგ-ში';a.weight=w}
+  if(st==='bf'&&String(a.bf).trim()!==''){const v=num(a.bf);if(!(v>=3&&v<=60))return 'ცხიმის % უნდა იყოს 3–60';}
+  if(st==='job'&&!a.job)return 'აირჩიე ერთ-ერთი';
+  if(st==='steps'&&!a.steps)return 'აირჩიე ერთ-ერთი';
+  if(st==='train'&&a.freq==null)return 'აირჩიე რამდენჯერ';
+  if(st==='goal'){if(!a.goal)return 'აირჩიე მიზანი';const t=num(a.targetW);
+    if(a.goal==='maintain')a.targetW='';
+    else if(String(a.targetW).trim()!==''){if(!(t>=30&&t<=300))return 'სამიზნე წონა არასწორია';if(a.goal==='lose'&&t>=a.weight)return 'კლებისთვის სამიზნე წონა მიმდინარეზე ნაკლები უნდა იყოს';if(a.goal==='gain'&&t<=a.weight)return 'მატებისთვის სამიზნე წონა მიმდინარეზე მეტი უნდა იყოს'}}
+  if(st==='diet'&&!a.diet)return 'აირჩიე ერთ-ერთი';
+  return null;
+}
+function svFinish(){
+  const a=SV.a,prof=surveyProfile(a),t=today();
+  if(!S||!SV.retake){
+    S={v:1,profile:prof,startDate:t,initialTDEE:prof.survey.tdee,weights:{[t]:prof.weight0},log:{},foods:[],recents:[],mode:'auto',lastCheckin:t,history:[],targets:null};
+  }else{
+    S.profile=prof;S.weights[t]=prof.weight0;S.initialTDEE=prof.survey.tdee;
+  }
+  save();
+  const E=SV.retake?currentE():prof.survey.tdee;
+  if(S.mode==='auto'||!S.targets){S.targets=computeTargets(E);S.lastCheckin=t;S.history.push({date:t,E:r0(E),...S.targets})}
+  save();SV=null;tab='diary';curDate=today();render();scrollTo(0,0);
 }
 
 /* ---------- sheet ---------- */
@@ -548,8 +810,8 @@ function showSheet(html){stopScan();$('#sheet').innerHTML=html;document.body.cla
 function closeSheet(){stopScan();document.body.classList.remove('sh')}
 const shHead=t=>`<div class="sh-h"><h2>${t}</h2><button class="x" data-act="close" aria-label="დახურვა">×</button></div>`;
 
-let pick={ctx:null,q:'',src:'all'};
-function openPicker(ctx){pick={ctx,q:'',src:ctx.type==='ing'?'all':(S.recents.length?'recent':'all')};
+let pick={ctx:null,q:'',src:'all',cat:'K'};
+function openPicker(ctx){pick={ctx,q:'',cat:pick.cat||'K',src:ctx.type==='ing'?'all':(S.recents.length?'recent':'all')};
   showSheet(`${shHead(ctx.type==='ing'?'ინგრედიენტი':MEALS[ctx.meal])}
   <input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
   <div class="seg" id="srcSeg"></div>
@@ -562,11 +824,12 @@ function refreshPick(){
   if(q)arr=allFoods().filter(f=>f.name.toLowerCase().includes(q)||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q)));
   else if(pick.src==='recent')arr=S.recents.map(findFood).filter(Boolean);
   else if(pick.src==='mine')arr=S.foods.slice();
-  else arr=allFoods();
+  else arr=BUILTIN.filter(f=>f.cat===pick.cat);
   if(pick.ctx.type==='ing')arr=arr.filter(f=>!f.recipe);
-  $('#plist').innerHTML=arr.length?arr.slice(0,120).map(f=>{const u=f.recipe?f.units[0]:null;
+  const chips=!q&&pick.src==='all'?`<div class="chips">${CATS.map(([c,l])=>`<button class="${pick.cat===c?'on':''}" data-act="cat" data-v="${c}">${l}</button>`).join('')}</div>`:'';
+  $('#plist').innerHTML=chips+(arr.length?arr.slice(0,120).map(f=>{const u=f.recipe?f.units[0]:null;
     return `<button class="fi" data-act="pickF" data-id="${f.id}">${esc(f.name)}<small>${u?`ულუფა (${r0(u.g)} გ): ${r0(f.k*u.g/100)} კკალ`:`100 გ: ${r0(f.k)} კკალ · ც ${r1(f.p)} · ცხ ${r1(f.f)} · ნ ${r1(f.c)}`}</small></button>`}).join('')
-    :`<div class="empty">${q?'ვერ მოიძებნა — დაამატე როგორც ახალი პროდუქტი':pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`;
+    :`<div class="empty">${q?'ვერ მოიძებნა — დაამატე როგორც ახალი პროდუქტი':pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`);
 }
 
 /* ---------- barcode ---------- */
@@ -719,6 +982,12 @@ function findEntry(id){return dayLog(curDate).entries.find(e=>e.id===id)}
 
 /* ---------- actions ---------- */
 const A={
+  svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
+    const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
+  svNext:()=>{const e=svCheck();if(e)return toast(e);if(SV_STEPS[SV.i]==='result')return svFinish();SV.i++;renderSurvey();scrollTo(0,0)},
+  svBack:()=>{SV.i--;renderSurvey();scrollTo(0,0)},
+  svCancel:()=>{SV=null;render()},
+  svStart:()=>startSurvey(true),
   tab:el=>{tab=el.dataset.t;if(tab==='diary')curDate=curDate||today();render();scrollTo(0,0)},
   day:el=>{curDate=addDays(curDate,+el.dataset.n);render()},
   close:closeSheet,
@@ -756,6 +1025,7 @@ const A={
     save();closeSheet();render();
   },
   scan:()=>openScanner(pick.ctx),
+  cat:el=>{pick.cat=el.dataset.v;refreshPick();const c=$('.chips .on');if(c)c.scrollIntoView({inline:'center',block:'nearest'})},
   bcGo:()=>{const code=$('#bc').value.replace(/\D/g,'');if(code.length<6)return toast('შეიყვანე შტრიხკოდი');const ctx=scan?scan.ctx:pick.ctx;stopScan();lookup(code,ctx)},
   newFood:()=>openFoodForm(null,document.body.classList.contains('sh')&&pick.ctx&&pick.ctx.type==='entry'?pick.ctx:null),
   editFood:el=>openFoodForm(findFood(el.dataset.id),null),
@@ -791,6 +1061,7 @@ const A={
   reset:()=>{if(confirm('მართლა წავშალო ყველა მონაცემი? ამის დაბრუნება შეუძლებელია.')){localStorage.removeItem(KEY);S=null;tab='diary';render()}},
 };
 const I={
+  sv:el=>{SV.a[el.name]=el.value},
   q:el=>{pick.q=el.value;refreshPick()},
   amt:el=>{qty.amt=el.value;qprev()},
   rname:el=>{rd.name=el.value},
@@ -806,8 +1077,6 @@ const C={
   ppk:el=>{P().proteinPerKg=+el.value;retarget();render()},
   fat:el=>{P().fatPct=+el.value;retarget();render()},
   mp:el=>manual('p',el.value),mf:el=>manual('f',el.value),mc:el=>manual('c',el.value),
-  sex:el=>{P().sex=el.value;reinit()},age:el=>{P().age=+el.value||P().age;reinit()},
-  height:el=>{P().height=+el.value||P().height;reinit()},act:el=>{P().activity=+el.value;reinit()},
   import:el=>{const f=el.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!d.profile||!d.targets)throw 0;
     if(confirm('იმპორტი ჩაანაცვლებს ამ მოწყობილობის მონაცემებს. გავაგრძელო?')){S=d;save();render();toast('იმპორტი დასრულდა')}}).catch(()=>toast('ფაილი ვერ წავიკითხე'))},
 };
@@ -821,7 +1090,6 @@ C.bcPhoto=async el=>{
   stopScan();lookup(code,ctx);
 };
 function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.targets;T.k=T.p*4+T.f*9+T.c*4;save();render()}
-function reinit(){S.initialTDEE=Math.round(mifflin(P(),S.weights[S.startDate]??P().weight0)*P().activity);save();render()}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el,e)});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
