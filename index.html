@@ -173,6 +173,8 @@ body.sh #shade{opacity:1;pointer-events:auto}
 body.sh #sheet{transform:none;visibility:visible;transition:transform .22s ease}
 .sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
 .sh-h .x{width:40px;height:40px;border-radius:12px;background:var(--soft);font-size:22px;flex:none}
+.srow{display:flex;gap:8px;margin-bottom:8px}.srow .search{flex:1}.plus{flex:none;width:44px;height:44px;border-radius:12px;background:var(--acc);color:var(--acc-ink);font-size:26px;line-height:1;font-weight:400}.plus span{display:block;transition:transform .15s}.plus.on span{transform:rotate(45deg)}
+.amenu{display:grid;gap:6px;margin-bottom:8px}.amenu[hidden]{display:none}
 .search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;min-height:44px}
 .fi{display:flex;width:100%;text-align:left;flex-direction:column;padding:10px 2px;border-top:1px solid var(--line)}
 .fi small{color:var(--mute)}
@@ -1007,11 +1009,13 @@ const shHead=t=>`<div class="sh-h"><h2>${t}</h2><button class="x" data-act="clos
 let pick={ctx:null,q:'',src:'all'};
 function openPicker(ctx){pick={ctx,q:'',src:ctx.type==='ing'?'all':(S.recents.length?'recent':'all')};
   showSheet(`${shHead(ctx.type==='ing'?'ინგრედიენტი':MEALS[ctx.meal])}
-  <input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
-  <div class="seg" id="srcSeg"></div>
-  ${CL?'':`<button class="btn ghost block" data-act="scan" style="margin-bottom:6px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>შტრიხკოდის სკანირება</button>`}
-  ${ctx.type!=='ing'?`<button class="btn ghost block" data-act="aiPhotoOpen" style="margin-bottom:6px">📷 ფოტოთი შეფასება (AI)</button>`:''}
-  ${ctx.type!=='ing'?`<div class="row" style="margin-bottom:6px"><button class="btn ghost" data-act="quick">სწრაფი ჩანაწერი</button><button class="btn ghost" data-act="newFood">+ ახალი პროდუქტი</button></div>`:''}
+  <div class="srow"><input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
+  ${ctx.type!=='ing'?`<button class="plus" data-act="addMenu" aria-label="სხვა გზით დამატება" aria-expanded="false"><span>+</span></button>`:''}</div>
+  <div class="amenu" id="amenu" hidden>
+  ${CL?'':`<button class="btn ghost block" data-act="scan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>შტრიხკოდის სკანირება</button>`}
+  <button class="btn ghost block" data-act="aiPhotoOpen">📷 ფოტოთი შეფასება (AI)</button>
+  <button class="btn ghost block" data-act="quick">სწრაფი ჩანაწერი (მხოლოდ კალორია)</button>
+  <button class="btn ghost block" data-act="newFood">ახალი პროდუქტი</button></div>
   <div id="plist"></div>`);refreshPick();}
 const foodRow=f=>{const u=f.recipe?f.units[0]:null;
   return `<button class="fi" data-act="pickF" data-id="${f.id}">${esc(f.name)}<small>${u?`ულუფა (${r0(u.g)} გ): ${r0(f.k*u.g/100)} კკალ`:`100 გ: ${r0(f.k)} კკალ · ც ${r1(f.p)} · ცხ ${r1(f.f)} · ნ ${r1(f.c)}`}</small></button>`};
@@ -1024,21 +1028,18 @@ function similarFoods(q,n=6){ // letter-trigram overlap, so typos and other word
 // drop one Georgian case/plural ending so "შემწვარი კვერცხი", "კვერცხით", "კვერცხები" all match
 const stemKa=w=>w.length>=5?w.replace(/(ებით|ების|ებს|ები|ით|ის|ად|ში|ზე|ს|ი|ა|ე|ო)$/,''):w;
 function refreshPick(){
-  $('#srcSeg').innerHTML=[['recent','ბოლო'],['all','ყველა'],['mine','ჩემი']].map(([v,l])=>`<button class="${pick.src===v?'on':''}" data-act="src" data-v="${v}">${l}</button>`).join('');
   const q=pick.q.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);let arr;
   if(q){const st=words.map(stemKa);
     arr=allFoods().filter(f=>{const n=(f.name+' '+(f.alias||'')).toLowerCase();return st.every(w=>n.includes(w))||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q))});
     const sc=f=>{const n=f.name.toLowerCase();return (n.startsWith(st[0])?2:0)+st.filter(w=>n.includes(w)).length};arr.sort((a,b)=>sc(b)-sc(a))}
-  else if(pick.src==='recent')arr=S.recents.map(findFood).filter(Boolean);
-  else if(pick.src==='mine')arr=S.foods.slice();
-  else arr=allFoods();
+  else{const rec=S.recents.map(findFood).filter(Boolean),seen=new Set(rec.map(f=>f.id));arr=rec.concat(allFoods().filter(f=>!seen.has(f.id)))} // recently used first
   if(pick.ctx.type==='ing')arr=arr.filter(f=>!f.recipe);
   let h=arr.slice(0,300).map(foodRow).join('');
   if(q&&!arr.length){
     const sim=similarFoods(q).filter(f=>pick.ctx.type!=='ing'||!f.recipe);
     h=`<div class="empty" style="padding:14px 0 6px">„${esc(pick.q.trim())}“ ბაზაში ვერ ვიპოვე.</div>`+
       (sim.length?`<h3 style="margin:8px 0 2px">იქნებ ეს?</h3>${sim.map(foodRow).join('')}`:'');
-  }else if(!arr.length)h=`<div class="empty">${pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`;
+  }else if(!arr.length)h=`<div class="empty">ცარიელია</div>`;
   if(q&&pick.ctx.type!=='ing')h+=`<button class="ai" data-act="aiOpen"><b>✦ AI-ით შეფასება</b><small>„${esc(pick.q.trim())}“ — Claude-ი აღწერით შეაფასებს კალორიას და მაკროებს${aiReady()?'':' (ჯერ ჩართე „მეტში“)'}</small></button>`;
   $('#plist').innerHTML=h;
 }
@@ -1316,7 +1317,7 @@ const A={
   copyPrev:()=>{const p=dayLog(addDays(curDate,-1)).entries;if(!p.length)return toast('წინა დღე ცარიელია');
     const L=ensureDay(curDate);p.forEach(e=>L.entries.push({...e,id:uid()}));save();render();toast(p.length+' ჩანაწერი დაკოპირდა')},
   add:el=>openPicker({type:'entry',meal:+el.dataset.meal}),
-  src:el=>{pick.src=el.dataset.v;pick.q='';$('#q').value='';refreshPick()},
+  addMenu:el=>{const m=$('#amenu'),open=m.hidden;m.hidden=!open;el.setAttribute('aria-expanded',open);el.classList.toggle('on',open)},
   pickF:el=>openQty(findFood(el.dataset.id),pick.ctx),
   editE:el=>{const e=findEntry(el.dataset.id);if(!e)return;
     if(e.quick)return openQuick({type:'entry',meal:e.meal},e);
