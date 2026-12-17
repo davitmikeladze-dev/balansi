@@ -439,10 +439,15 @@ const FOODS_RAW=[
 ['საწებელი (პომიდვრის)',45,1.5,1,7,'კოვზი:20','O'],
 ['არაქისის კარაქი',590,25,50,20,'კოვზი:15','O'],
 ['პროტეინის ფხვნილი',380,75,6,9,'კოვზი:30','O'],
+['კვერცხი (შემწვარი, ზეთზე)',196,13.6,14.8,0.8,'ცალი:46','M','თვალი კვერცხი გლაზუნია'],
+['კვერცხი (მოხარშული)',155,12.6,10.6,1.1,'ცალი:50','M','მაგრად რბილად'],
+['ომლეტი',154,10.6,11.7,0.6,'ცალი:120','K','ათქვეფილი კვერცხი'],
+['კვერცხის ცილა',52,10.9,0.2,0.7,'ცალი:33','M','ცილა კვერცხის'],
 ];
+const FOOD_ALIAS={'ერბოკვერცხი':'შემწვარი კვერცხი ერბოში კარაქზე'};
 const CATS=[['K','კერძები'],['B','ცომეული და პური'],['D','რძის ნაწარმი'],['M','ხორცი, თევზი, კვერცხი'],['G','მარცვლეული, პარკოსნები'],['V','ბოსტნეული'],['F','ხილი, თხილეული'],['S','ტკბილეული'],['R','სასმელები'],['O','სოუსები, ზეთები, სხვა']];
 // ids are the row position: keep existing rows in place and add new ones at the end
-const BUILTIN=FOODS_RAW.map((a,i)=>({id:'b'+i,name:a[0],k:a[1],p:a[2],f:a[3],c:a[4],cat:a[6],
+const BUILTIN=FOODS_RAW.map((a,i)=>({id:'b'+i,name:a[0],k:a[1],p:a[2],f:a[3],c:a[4],cat:a[6],alias:a[7]||FOOD_ALIAS[a[0]]||'',
   units:a[5]?[{n:a[5].split(':')[0],g:+a[5].split(':')[1]}]:[]}));
 
 const MEALS=['საუზმე','სადილი','ვახშამი','წახემსება'];
@@ -935,10 +940,14 @@ function similarFoods(q,n=6){ // letter-trigram overlap, so typos and other word
   return allFoods().map(f=>{const ft=tri(f.name);let c=0;qt.forEach(x=>{if(ft.has(x))c++});return [c/(qt.size+ft.size-c),f]})
     .filter(x=>x[0]>=0.12).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
 }
+// drop one Georgian case/plural ending so "შემწვარი კვერცხი", "კვერცხით", "კვერცხები" all match
+const stemKa=w=>w.length>=5?w.replace(/(ებით|ების|ებს|ები|ით|ის|ად|ში|ზე|ს|ი|ა|ე|ო)$/,''):w;
 function refreshPick(){
   $('#srcSeg').innerHTML=[['recent','ბოლო'],['all','ყველა'],['mine','ჩემი']].map(([v,l])=>`<button class="${pick.src===v?'on':''}" data-act="src" data-v="${v}">${l}</button>`).join('');
   const q=pick.q.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);let arr;
-  if(q)arr=allFoods().filter(f=>{const n=f.name.toLowerCase();return words.every(w=>n.includes(w))||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q))});
+  if(q){const st=words.map(stemKa);
+    arr=allFoods().filter(f=>{const n=(f.name+' '+(f.alias||'')).toLowerCase();return st.every(w=>n.includes(w))||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q))});
+    const sc=f=>{const n=f.name.toLowerCase();return (n.startsWith(st[0])?2:0)+st.filter(w=>n.includes(w)).length};arr.sort((a,b)=>sc(b)-sc(a))}
   else if(pick.src==='recent')arr=S.recents.map(findFood).filter(Boolean);
   else if(pick.src==='mine')arr=S.foods.slice();
   else arr=allFoods();
