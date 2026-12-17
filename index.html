@@ -83,6 +83,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .bp{background:var(--p)}.bf{background:var(--f)}.bc{background:var(--c)}.bk{background:var(--acc)}
 .over .t span{color:var(--warn)}
 .wrow{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.body2{padding:6px 0 4px}.body2 .wrow{padding:6px 14px}.body2 .wrow>span{width:72px;flex:none}
+.hl{display:flex;align-items:center;gap:6px;margin:2px 14px 6px;color:var(--p);font-weight:700;font-size:13px;padding:6px 0}
+.steps-tpl{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
+ol.how{padding-left:20px;margin:6px 0 10px;font-size:14px}ol.how li{margin-bottom:8px}
+ol.how b{font-weight:700}
 .wrow .inp{margin:0;flex:1}
 .meal{padding:12px 14px 6px}
 .mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
@@ -458,6 +463,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 /* ---------- state ---------- */
 const KEY='balansi.v1';
 let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(S&&!S.steps)S.steps={};
 let cache={};
 function save(){cache={};localStorage.setItem(KEY,JSON.stringify(S))}
 const memo=(k,f)=>k in cache?cache[k]:(cache[k]=f());
@@ -589,8 +595,11 @@ V.diary=()=>{
   <section class="card sum">${ring(t.k,T.k)}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
-  <section class="card wrow"><span>წონა</span><input class="inp" id="dw" type="number" step="0.1" inputmode="decimal" placeholder="კგ" value="${w??''}">
-    <button class="btn ghost" data-act="saveDW">${w!=null?'განახლება':'შენახვა'}</button></section>
+  <section class="card body2"><div class="wrow"><span>წონა</span><input class="inp" id="dw" type="number" step="0.1" inputmode="decimal" placeholder="კგ" value="${w??''}">
+    <button class="btn ghost" data-act="saveDW">${w!=null?'განახლება':'შენახვა'}</button></div>
+    <div class="wrow"><span>ნაბიჯები</span><input class="inp" id="ds" type="number" inputmode="numeric" placeholder="—" value="${S.steps[d]??''}">
+    <button class="btn ghost" data-act="saveDS">${S.steps[d]!=null?'განახლება':'შენახვა'}</button></div>
+    <button class="hl" data-act="pasteHealth"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.3 4.5 7 4.5c2.1 0 3.6 1.1 5 2.9 1.4-1.8 2.9-2.9 5-2.9 3.7 0 5.9 3.8 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>Health-იდან ჩასმა</button></section>
   ${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i);const k=es.reduce((a,e)=>a+e.k,0);
     return `<section class="card meal"><div class="mh"><h3>${m}</h3><span class="mute">${r0(k)} კკალ</span></div>
     ${es.map(e=>`<button class="entry" data-act="editE" data-id="${e.id}"><span class="en">${esc(e.name)}<small>${e.quick?'სწრაფი ჩანაწერი':fmtAmt(e)} · ც ${r0(e.p)} · ცხ ${r0(e.f)} · ნ ${r0(e.c)}</small></span><b>${r0(e.k)}</b></button>`).join('')}
@@ -621,6 +630,19 @@ V.weight=()=>{
   <section class="card list"><h3>ჩანაწერები</h3>${list.length?list.map(d=>`<div class="li"><span>${dayLabel(d)}</span><b>${r1(S.weights[d])} კგ</b><button class="x" data-act="delW" data-d="${d}" aria-label="წაშლა">×</button></div>`).join(''):'<div class="empty">ჯერ არ აწონილხარ</div>'}</section>`;
 };
 
+function stepsAvg(n){const ds=dayRange(addDays(today(),-n),addDays(today(),-1)).filter(d=>S.steps[d]!=null);
+  return ds.length?{v:ds.reduce((a,d)=>a+S.steps[d],0)/ds.length,n:ds.length}:null}
+function stepsCard(){
+  const d14=dayRange(addDays(today(),-13),today());if(!d14.some(d=>S.steps[d]!=null))return '';
+  const a7=stepsAvg(7),a30=stepsAvg(30),q=S.profile.survey;let cmp='';
+  if(q&&a7&&a7.n>=4&&q.steps!=='unk'){const lim={lt4:[0,4000],s4:[4000,8000],s8:[8000,12000],s12:[12000,1e9]}[q.steps];
+    if(a7.v<lim[0]||a7.v>lim[1])cmp=`<p class="note">გამოკითხვაში მიუთითე ${STEPS[q.steps][1]} ნაბიჯი, რეალური საშუალო ${r0(a7.v).toLocaleString('ka-GE')}-ია. ხარჯს აპი მაინც შენი კვებისა და წონის მიხედვით აზუსტებს, მაგრამ თუ საწყისი შეფასების განახლება გინდა, „მეტში“ გამოკითხვა თავიდან გაიარე.</p>`}
+  return `<section class="card"><h3>ნაბიჯები — ბოლო 14 დღე</h3>
+    <div class="kpis"><div class="kpi"><b>${S.steps[today()]!=null?S.steps[today()].toLocaleString('ka-GE'):'—'}</b><span>დღეს</span></div>
+    <div class="kpi"><b>${a7?r0(a7.v).toLocaleString('ka-GE'):'—'}</b><span>7 დღის საშუალო</span></div>
+    <div class="kpi"><b>${a30?r0(a30.v).toLocaleString('ka-GE'):'—'}</b><span>30 დღის საშუალო</span></div></div>
+    ${chart({days:d14,bars:{vals:d14.map(d=>S.steps[d]??null),cls:'bar'},zero:true,h:170})}${cmp}</section>`;
+}
 V.stats=()=>{
   const ES=expSeries(),end=today(),E=ES[end],q=dataQuality();
   const e7=ES[addDays(end,-7)];
@@ -638,6 +660,7 @@ V.stats=()=>{
     ${chart({days:edays,lines:[{vals:edays.map(d=>ES[d]??null),cls:'el'}]})}
     <div class="seg">${[[30,'1 თვე'],[60,'2 თვე'],[180,'6 თვე'],[0,'ყველა']].map(([v,l])=>`<button class="${eRange===v?'on':''}" data-act="er" data-v="${v}">${l}</button>`).join('')}</div>
     <p class="note">${q.ok?'შეფასება ეყრდნობა ბოლო 3 კვირის კვებას და წონის ცვლილებას. ყოველდღე ცოტ-ცოტა ზუსტდება.':`ჯერ საწყისი შეფასებაა (ფორმულით). ზუსტი გამოთვლისთვის ბოლო 3 კვირაში საჭიროა მინიმუმ 7 სრულად ჩაწერილი დღე და 3 აწონვა — ახლა: ${q.n} დღე, ${q.w} აწონვა.`}</p></section>
+  ${stepsCard()}
   <section class="card"><h3>კვება — ბოლო 7 დღე</h3>
     ${chart({days:d7,bars:{vals:d7.map(d=>dayCounts(d)?dayTotals(d).k:null),cls:'bar'},hline:{v:T.k,cls:'tgt'},zero:true,h:190})}
     <div class="legend"><span><i style="background:var(--acc)"></i>ნაჭამი</span><span><i style="background:var(--p)"></i>მიზანი</span></div>
@@ -691,6 +714,9 @@ V.more=()=>{
   <section class="card list"><h3>ჩემი პროდუქტები და რეცეპტები</h3>
     ${S.foods.length?S.foods.map(f=>`<div class="li"><span>${esc(f.name)}<br><small class="mute">${f.recipe?'რეცეპტი · ულუფა '+r0(f.units[0].g)+' გ · '+r0(f.k*f.units[0].g/100)+' კკალ':'100 გ: '+r0(f.k)+' კკალ'}</small></span><button class="btn ghost" data-act="${f.recipe?'editRecipe':'editFood'}" data-id="${f.id}">შეცვლა</button></div>`).join(''):'<div class="empty">ჯერ არაფერი დაგიმატებია</div>'}
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="newFood">+ პროდუქტი</button><button class="btn ghost" data-act="newRecipe">+ რეცეპტი</button></div></section>
+  <section class="card"><h3>Apple Health — ნაბიჯები და წონა</h3>
+    <p class="note" style="margin:0 0 10px">ნაბიჯები და წონა შეგიძლია iPhone-ის Health-იდან გადმოიტანო „Shortcuts“ აპის მალსახმობით. ერთხელ აწყობ, მერე ორი შეხებაა.</p>
+    <button class="btn ghost block" data-act="healthHelp">როგორ დავაყენო</button></section>
   <section class="card"><h3>მონაცემები</h3>
     <p class="note" style="margin:0 0 10px">ყველაფერი ინახება მხოლოდ ამ მოწყობილობაზე. სხვა ტელეფონზე გადასატანად გამოიყენე ექსპორტი.</p>
     <div class="row"><button class="btn ghost" data-act="export">ექსპორტი</button><label class="btn ghost" style="position:relative">იმპორტი<input type="file" accept="application/json,.json" data-change="import" style="position:absolute;inset:0;opacity:0"></label></div>
@@ -795,7 +821,7 @@ function svCheck(){
 function svFinish(){
   const a=SV.a,prof=surveyProfile(a),t=today();
   if(!S||!SV.retake){
-    S={v:1,profile:prof,startDate:t,initialTDEE:prof.survey.tdee,weights:{[t]:prof.weight0},log:{},foods:[],recents:[],mode:'auto',lastCheckin:t,history:[],targets:null};
+    S={v:1,steps:{},profile:prof,startDate:t,initialTDEE:prof.survey.tdee,weights:{[t]:prof.weight0},log:{},foods:[],recents:[],mode:'auto',lastCheckin:t,history:[],targets:null};
   }else{
     S.profile=prof;S.weights[t]=prof.weight0;S.initialTDEE=prof.survey.tdee;
   }
@@ -980,6 +1006,59 @@ function openRecipe(){
 function addRecent(id){S.recents=[id,...S.recents.filter(x=>x!==id)].slice(0,30)}
 function findEntry(id){return dayLog(curDate).entries.find(e=>e.id===id)}
 
+/* ---------- Health import (via iOS Shortcuts: clipboard or URL) ---------- */
+function parseImport(txt){
+  const out=[];
+  for(const part of String(txt||'').split('|')){
+    const r={};let m;const re=/(date|steps|weight)\s*[=:]\s*([^&;|\n]*)/gi;
+    while((m=re.exec(part)))r[m[1].toLowerCase()]=decodeURIComponent(m[2].replace(/\+/g,' ')).trim();
+    if(r.steps==null&&r.weight==null)continue;
+    const rec={date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')?r.date:today()};
+    if(r.steps){const v=parseInt(r.steps.replace(/[.,]\d{1,2}(?!\d)\s*$/,'').replace(/\D/g,''),10);if(v>=0&&v<200000)rec.steps=v}
+    if(r.weight){const mm=r.weight.replace(',','.').match(/\d+(\.\d+)?/);if(mm){let v=parseFloat(mm[0]);if(/lb/i.test(r.weight))v*=0.4536;if(v>=25&&v<=400)rec.weight=r1(v)}}
+    if(rec.steps!=null||rec.weight!=null)out.push(rec);
+  }
+  return out;
+}
+function applyImport(recs){
+  let st=0,wt=0;
+  for(const r of recs){if(r.date>today())continue;
+    if(r.steps!=null){S.steps[r.date]=r.steps;st++}
+    if(r.weight!=null){S.weights[r.date]=r.weight;wt++}}
+  if(!st&&!wt)return false;
+  save();const last=recs[recs.length-1];
+  toast([st?`ნაბიჯები: ${last.steps!=null?last.steps.toLocaleString('ka-GE'):st}`:'',wt?`წონა: ${last.weight??''} კგ`:''].filter(Boolean).join(' · ')+' — შენახულია');
+  return true;
+}
+function importFromHash(){
+  if(!/^#import/.test(location.hash))return;
+  const h=location.hash;history.replaceState(null,'',location.pathname+location.search);
+  if(!S)return;const recs=parseImport(h.slice(1));
+  if(recs.length){applyImport(recs);curDate=recs[recs.length-1].date<=today()?recs[recs.length-1].date:today();tab='diary'}
+}
+function openHealthHelp(){
+  showSheet(`${shHead('Health-იდან გადმოტანა')}
+  <p class="note" style="margin-top:0">ვებ-აპს Health-ზე პირდაპირი წვდომა არ აქვს — ეს მხოლოდ App Store-ის აპებს ეძლევა. ამიტომ შუამავლად iPhone-ის „Shortcuts“ (მალსახმობები) აპი გამოიყენება: ის კითხულობს Health-ს და მონაცემს ბალანსს გადასცემს. Shortcuts-ის მენიუ ინგლისურადაა, ამიტომ სახელები ინგლისურად წერია.</p>
+  <h3>ერთჯერადი აწყობა</h3>
+  <ol class="how">
+   <li>გახსენი <b>Shortcuts</b> → ზემოთ <b>+</b>.</li>
+   <li>დაამატე <b>Find Health Samples</b>: Type → <b>Steps</b>; ფილტრი <b>Start Date</b> → <b>is today</b>; <b>Group By</b> → <b>Day</b>.</li>
+   <li>დაამატე <b>Calculate Statistics</b> → <b>Sum</b> of <b>Health Samples</b>.</li>
+   <li><i>წონისთვისაც (არასავალდებულო):</i> კიდევ ერთი <b>Find Health Samples</b>: Type → <b>Weight</b>, Sort by → <b>Start Date</b>, Order → <b>Latest First</b>, Limit → <b>1</b>.</li>
+   <li>დაამატე <b>Format Date</b>: <b>Current Date</b>, Date Format → <b>Custom</b> → ჩაწერე <code>yyyy-MM-dd</code>.</li>
+   <li>დაამატე <b>Text</b> და ჩაწერე ქვემოთ მოცემული ნიმუში. კვადრატული ფრჩხილების ნაცვლად ჩასვი ცვლადები (კლავიატურის ზემოთ ზოლიდან): <b>Formatted Date</b>, <b>Statistics Result</b> და (თუ წონაც გინდა) <b>Health Samples</b>.
+     <div class="steps-tpl" style="margin-top:6px">balansi:date=[Formatted Date]&steps=[Statistics Result]&weight=[Health Samples]</div>
+     <small class="mute">წონა თუ არ გინდა, ბოლო ნაწილი (&weight=…) წაშალე.</small></li>
+   <li>დაამატე <b>Copy to Clipboard</b>.</li>
+   <li>დაარქვი, მაგ. „ბალანსი“ და დაამატე მთავარ ეკრანზე ან ვიჯეტად (ზემოთ სახელზე შეხება → <b>Add to Home Screen</b>). პირველ გაშვებაზე Health-ზე წვდომას გკითხავს — დაუშვი.</li>
+  </ol>
+  <h3>ყოველდღე</h3>
+  <ol class="how"><li>გაუშვი მალსახმობი.</li><li>გახსენი ბალანსი → დღიურში <b>„Health-იდან ჩასმა“</b> (iPhone შეიძლება ჩასმის ნებართვას გკითხოს — „Allow Paste“).</li></ol>
+  <p class="note">საღამოს გაშვება ჯობია — მაშინ დღის ნაბიჯები თითქმის სრულია. იმავე დღეზე განმეორებით ჩასმა ძველ რიცხვს ანაცვლებს. პირველად შეადარე Health-ში ნაჩვენებ რიცხვს: თუ Apple Watch-იც გაქვს და რიცხვი ზედმეტად დიდია, ნაბიჯ 2-ში დაამატე ფილტრი <b>Source</b> → შენი iPhone ან საათი.</p>
+  <p class="note">თუ ბალანსს Safari-ში იყენებ (არა მთავარი ეკრანიდან), მე-7 ნაბიჯის ნაცვლად შეგიძლია <b>Open URLs</b> დაამატო მისამართით <code>${'https://davitmikeladze-dev.github.io/balansi/'}#import?</code> + იგივე ტექსტი — მაშინ ჩასმაც აღარ დაგჭირდება.</p>
+  <p class="note">Android-ზე ვებ-აპს Health Connect-თან წვდომა არ აქვს — იქ ნაბიჯები დღიურში ხელით შეიყვანე.</p>`);
+}
+
 /* ---------- actions ---------- */
 const A={
   svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
@@ -991,6 +1070,16 @@ const A={
   tab:el=>{tab=el.dataset.t;if(tab==='diary')curDate=curDate||today();render();scrollTo(0,0)},
   day:el=>{curDate=addDays(curDate,+el.dataset.n);render()},
   close:closeSheet,
+  saveDS:()=>{const v=num($('#ds').value);if(v==null)delete S.steps[curDate];else if(v<0||v>200000)return toast('შეამოწმე რიცხვი');else S.steps[curDate]=Math.round(v);save();render();toast('ნაბიჯები შენახულია')},
+  pasteHealth:async()=>{
+    let txt=null;try{txt=await navigator.clipboard.readText()}catch(e){}
+    if(txt==null)txt=prompt('ჩასვი მალსახმობის მიერ დაკოპირებული ტექსტი');
+    if(txt==null)return;
+    const recs=parseImport(txt);
+    if(!recs.length)return toast('ბუფერში Health-ის მონაცემი ვერ ვიპოვე — ჯერ გაუშვი მალსახმობი');
+    if(applyImport(recs)){curDate=recs[recs.length-1].date;render()}
+  },
+  healthHelp:openHealthHelp,
   saveDW:()=>{const v=num($('#dw').value);if(v==null){delete S.weights[curDate]}else if(v<25||v>400)return toast('შეამოწმე წონა');else S.weights[curDate]=v;save();render();toast('წონა შენახულია')},
   addW:()=>{const d=$('#wd').value||today(),v=num($('#wv').value);if(v==null||v<25||v>400)return toast('შეიყვანე წონა');if(d>today())return toast('მომავალი თარიღი არ შეიძლება');S.weights[d]=v;save();render();toast('შენახულია')},
   delW:el=>{if(confirm('წავშალო ეს აწონვა?')){delete S.weights[el.dataset.d];save();render()}},
@@ -1097,6 +1186,8 @@ document.addEventListener('change',e=>{const el=e.target.closest('[data-change]'
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){cache={};if(!document.body.classList.contains('sh'))render()}});
 
+importFromHash();
+window.addEventListener('hashchange',()=>{if(/^#import/.test(location.hash)){importFromHash();render()}});
 render();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
