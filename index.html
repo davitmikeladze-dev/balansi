@@ -516,6 +516,7 @@ async function cloudInit(){
     const st=await cloudPull();
     if(st==='cache'){cloud=null;toast('claude.ai-სთან კავშირი ვერ დამყარდა — ჩანაწერები ჯერ მხოლოდ ამ მოწყობილობაზეა')}
     else if(st==='none'&&S)cloudSave(); // first visit here with an existing local diary: upload it
+    if(st==='changed')fillBurn();
     clearTimeout(timer);cloudWait=false;if(!SV&&!document.body.classList.contains('sh'))render();
   }catch(e){cloud=null;clearTimeout(timer);done()}
 }
@@ -663,15 +664,18 @@ const datebar=d=>`<div class="datebar"><button class="nav" data-act="day" data-n
 const STEP_KCAL_KG_KM=0.5,STRIDE_PER_CM=0.415,TEF_PCT=0.10;
 function weightOn(d){const T=trendSeries();if(T[d]!=null)return T[d];
   const k=Object.keys(S.weights).filter(x=>x<=d).sort();return k.length?S.weights[k[k.length-1]]:currentWeight()}
+// body fat %: the latest measurement on or before the day, else the survey's
+function bfOn(d){const m=S.bfs||{},k=Object.keys(m).filter(x=>x<=d).sort();return k.length?{v:m[k[k.length-1]],d:k[k.length-1]}:(S.profile.survey&&S.profile.survey.bf?{v:S.profile.survey.bf,d:null}:null)}
 function burnCalc(d){
-  const p=S.profile,q=p.survey||{},w=weightOn(d),bf=q.bf;
-  const mif=mifflin(p,w),kat=bf?370+21.6*w*(1-bf/100):null,bmr=bf?(mif+kat)/2:mif;
+  const p=S.profile,q=p.survey||{},w=weightOn(d),B=bfOn(d),bf=B&&B.v;
+  // with body fat known, BMR comes from fat-free mass (Katch-McArdle); Mifflin-St Jeor is kept for comparison
+  const mif=mifflin(p,w),ffm=bf?w*(1-bf/100):null,kat=ffm!=null?370+21.6*ffm:null,bmr=kat!=null?kat:mif;
   const jf=(JOB[q.job]||JOB.desk)[0],neat=bmr*(jf-1.1);
   const steps=S.steps[d]??0,km=steps*p.height*STRIDE_PER_CM/100/1000,walk=km*w*STEP_KCAL_KG_KM;
   const exm=(S.ex&&S.ex[d])||0,met=(TTYPE[q.ttype]||TTYPE.mixed)[0],ex=exm*(met-1)*3.5*w/200;
   const ate=dayCounts(d)?dayTotals(d).k:null,tef=ate!=null?ate*TEF_PCT:bmr*TEF_PCT;
   const total=bmr+neat+walk+ex+tef;
-  return {w:r1(w),mif:r0(mif),kat:kat!=null?r0(kat):null,bmr:r0(bmr),jf,neat:r0(neat),steps,km:r1(km),walk:r0(walk),exm,met,ex:r0(ex),ate:ate!=null?r0(ate):null,tef:r0(tef),total:r0(total)};
+  return {w:r1(w),bf:bf||null,ffm:ffm!=null?r1(ffm):null,mif:r0(mif),kat:kat!=null?r0(kat):null,bmr:r0(bmr),jf,neat:r0(neat),steps,km:r1(km),walk:r0(walk),exm,met,ex:r0(ex),ate:ate!=null?r0(ate):null,tef:r0(tef),total:r0(total)};
 }
 function syncBurn(d){if(!S||!S.profile||d>today()||d<S.startDate)return;(S.burn||(S.burn={}))[d]=burnCalc(d)}
 function burnOf(d){return (S.burn&&S.burn[d])||burnCalc(d)}
@@ -685,6 +689,13 @@ function saveEx(d,raw){const t=String(raw||'').trim();S.ex=S.ex||{};
   if(!t){if(S.ex[d]==null)return;delete S.ex[d];save();render();return toast('ვარჯიში წაიშალა')}
   const v=parseInt(t.replace(/\D/g,''),10);if(!(v>=0&&v<=600))return toast('შეამოწმე წუთები');
   if(S.ex[d]===v)return;S.ex[d]=v;save();render();toast(`ვარჯიში: ${v} წთ — შენახულია`)}
+function bfRow(d){const B=bfOn(d),own=S.bfs&&S.bfs[d]!=null;
+  return `<div class="wrow"><span>ცხიმი, %</span><input class="inp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${B?B.v+' (ბოლო'+(B.d?', '+fmtDate(B.d):', გამოკითხვა')+')':'მაგ. 22'}" data-change="bf" data-d="${d}" value="${own?S.bfs[d]:''}">
+    <span class="sok" aria-hidden="true">${own?'✓':''}</span></div>${B?'':'<p class="note" style="margin:0 0 10px">ჩაწერე სასწორის ან გაზომვის ცხიმის %, და BMR FFM-იდან დაითვლება.</p>'}`}
+function saveBf(d,raw){const t=String(raw||'').trim().replace(',','.');S.bfs=S.bfs||{};
+  if(!t){if(S.bfs[d]==null)return;delete S.bfs[d]}else{const v=parseFloat(t);if(!(v>=3&&v<=60))return toast('ცხიმის % 3-დან 60-მდე');if(S.bfs[d]===v)return;S.bfs[d]=v}
+  // a measurement holds from its day on: refresh the stored burn of that day and every later one
+  for(let x=d<S.startDate?S.startDate:d;x<=today();x=addDays(x,1))syncBurn(x);save();render();toast(t?`ცხიმი ${S.bfs[d]}% — BMR გადაითვალა`:'გაზომვა წაიშალა')}
 const fmt=n=>Math.round(n).toLocaleString('ka-GE');
 V.burn=()=>{
   const d=curDate;if(d>today())return `${datebar(d)}<section class="card"><p class="note">მომავალი დღის ხარჯი ჯერ არ ითვლება.</p></section>`;
@@ -702,7 +713,10 @@ V.burn=()=>{
     ${exRow(d)}</div>
     <p class="note">ვარჯიშის ტიპი გამოკითხვიდან: ${(TTYPE[q.ttype]||TTYPE.mixed)[1]} (MET ${b.met}).</p></section>
   <section class="card formula"><h3>ფორმულა</h3>
-    <p><b>BMR</b> — ხარჯი მოსვენებულ მდგომარეობაში.<br>Mifflin-St Jeor: 10×${b.w} + 6.25×${p.height} − 5×${p.age} ${p.sex==='m'?'+ 5':'− 161'} = ${fmt(b.mif)}${b.kat!=null?`<br>Katch-McArdle (ცხიმი ${q.bf}%): 370 + 21.6×${b.w}×${r1(1-q.bf/100)} = ${fmt(b.kat)}<br>საშუალო = <b>${fmt(b.bmr)}</b>`:` = <b>${fmt(b.bmr)}</b>`}</p>
+    <p><b>BMR</b> — ხარჯი მოსვენებულ მდგომარეობაში, ცხიმისგან თავისუფალი მასიდან (FFM).<br>${b.ffm!=null
+      ?`FFM = ${b.w} კგ × (1 − ${b.bf}%) = ${b.ffm} კგ<br>Katch-McArdle: 370 + 21.6 × ${b.ffm} = <b>${fmt(b.kat)}</b><br><span class="mute">შედარებისთვის, Mifflin-St Jeor მხოლოდ წონით: ${fmt(b.mif)}</span>`
+      :`ცხიმის % არ არის მითითებული, ამიტომ ჯერ Mifflin-St Jeor: 10×${b.w} + 6.25×${p.height} − 5×${p.age} ${p.sex==='m'?'+ 5':'− 161'} = <b>${fmt(b.mif)}</b>`}</p>
+    <div class="srows">${bfRow(d)}</div>
     <p><b>NEAT</b> — ყოფითი მოძრაობა სიარულის გარეშე (სამუშაო: ${(JOB[q.job]||JOB.desk)[1].toLowerCase()}).<br>BMR × (${b.jf} − 1.1) = <b>${fmt(b.neat)}</b></p>
     <p><b>სიარული</b> — ნაბიჯებიდან.<br>${fmt(b.steps)} ნაბიჯი × ${r0(p.height*STRIDE_PER_CM)} სმ = ${b.km} კმ; ${b.km} × ${b.w} კგ × ${STEP_KCAL_KG_KM} = <b>${fmt(b.walk)}</b></p>
     <p><b>ვარჯიში</b><br>${b.exm} წთ × (${b.met} − 1) × 3.5 × ${b.w} / 200 = <b>${fmt(b.ex)}</b></p>
@@ -871,8 +885,7 @@ const TTYPE={strength:[5,'ძალოვანი','ტრენაჟორე
 const DIET={bal:[30,1.8,'დაბალანსებული','ცხიმი ~30%, დანარჩენი ნახშირწყლები'],highprot:[28,2.2,'მეტი ცილა','კუნთის შენარჩუნება/ზრდისთვის'],lowcarb:[40,2.0,'ნაკლები ნახშირწყალი','ცხიმი ~40%'],lowfat:[22,1.8,'ნაკლები ცხიმი','ცხიმი ~22%, მეტი ნახშირწყალი']};
 function tdeeFrom(a){
   const w=+a.weight,mif=10*w+6.25*a.height-5*a.age+(a.sex==='m'?5:-161),bf=num(a.bf);
-  // with a body-fat estimate, average Mifflin-St Jeor with Katch-McArdle (lean-mass based)
-  const bmr=bf?(mif+370+21.6*w*(1-bf/100))/2:mif;
+  const bmr=bf?370+21.6*w*(1-bf/100):mif; // fat-free mass (Katch-McArdle) when body fat is known
   const stepAdd=STEPS[a.steps][0]*({desk:1,mixed:.7,feet:.4,heavy:.3}[a.job]); // active jobs already include much walking
   const daily=bmr*(JOB[a.job][0]+stepAdd);
   const ex=a.freq?a.freq*a.mins*(TTYPE[a.ttype][0]-1)*3.5*w/200/7:0; // MET minutes above rest, per day
@@ -1366,6 +1379,7 @@ const P=()=>S.profile;
 const C={
   steps:el=>saveSteps(el.dataset.d,el.value),
   exm:el=>saveEx(el.dataset.d,el.value),
+  bf:el=>saveBf(el.dataset.d,el.value),
   date:el=>{if(el.value){curDate=el.value;render()}},
   unit:el=>{const g=qGrams();qty.ui=+el.value;const nu=qty.units[qty.ui].g;
     qty.amt=String(r1(g/nu)||(qty.ui?1:100));$('#qa').value=qty.amt;qprev()},
@@ -1393,12 +1407,13 @@ function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el,e)});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&C[el.dataset.change])C[el.dataset.change](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"],[data-change="exm"]')){e.preventDefault();e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"],[data-change="exm"],[data-change="bf"]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S)return;cache={};
   if(cloud){try{await cloudPull()}catch(e){}}if(!SV&&!document.body.classList.contains('sh'))render()});
 cloudInit();
 
-if(S&&S.profile){let n=0;for(let d=S.startDate;d<=today();d=addDays(d,1))if(!S.burn||!S.burn[d]){syncBurn(d);n++}if(n)save()}
+function fillBurn(){if(!S||!S.profile)return;let n=0;const re=(S.burnV|0)<2;for(let d=S.startDate;d<=today();d=addDays(d,1))if(re||!S.burn||!S.burn[d]){syncBurn(d);n++}S.burnV=2;if(n)save()}
+fillBurn();
 importFromHash();
 function stepsFromHash(){if(location.hash!=='#steps'||!S)return;history.replaceState(null,'',location.pathname+location.search);
   tab='burn';curDate=today();render();setTimeout(()=>{const i=$('#ds');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)}
