@@ -83,6 +83,15 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .bp{background:var(--p)}.bf{background:var(--f)}.bc{background:var(--c)}.bk{background:var(--acc)}
 .over .t span{color:var(--warn)}
 .wrow{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.burnlink{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);padding:12px 14px}.burnlink b{font-weight:800}
+.pos{color:var(--warn)}.neg{color:var(--acc)}
+.burnhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}.burnhead>div{display:flex;flex-direction:column}.burnhead .r{text-align:right;align-items:flex-end}
+.burnhead b{font-size:30px;font-weight:800;line-height:1.1}.burnhead .r b{font-size:20px}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft)}.stack i{display:block;height:100%}
+.bparts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px;font-size:10.5px;white-space:nowrap;color:var(--mute)}.bparts i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px}.bparts b{display:block;color:var(--ink);font-size:13px;font-weight:700}
+.formula p{font-size:13.5px;margin:0 0 10px;line-height:1.5}.formula p b{font-weight:700}.formula .tot{border-top:1px solid var(--line);padding-top:10px;margin:0}
+.bh{font-size:13px}.bh .hd,.bh button{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.1fr;gap:4px;width:100%;padding:7px 4px;text-align:right;font:inherit;color:var(--ink);border-bottom:1px solid var(--line)}
+.bh .hd{color:var(--mute);font-size:11.5px}.bh span:first-child{text-align:left}.bh button.on{background:var(--acc2);border-radius:8px}
 .srows{margin:2px 0 10px}.srows .wrow{padding:4px 0}.srows .wrow>span:first-child{width:72px;flex:none}.wrow .sok{width:18px;flex:none;text-align:center;color:var(--acc);font-weight:700}
 .hl{display:flex;align-items:center;gap:6px;margin:2px 14px 6px;color:var(--p);font-weight:700;font-size:13px;padding:6px 0}
 .steps-tpl{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
@@ -464,7 +473,7 @@ const KEY='balansi.v1';
 let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(S&&!S.steps)S.steps={};
 let cache={};
-function save(){cache={};localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){cache={};if(S&&S.profile){syncBurn(curDate);if(curDate!==today())syncBurn(today())}localStorage.setItem(KEY,JSON.stringify(S))}
 const memo=(k,f)=>k in cache?cache[k]:(cache[k]=f());
 
 /* ---------- model ---------- */
@@ -577,12 +586,13 @@ const nutr=(f,g)=>({k:f.k*g/100,p:f.p*g/100,f:f.f*g/100,c:f.c*g/100});
 let tab='diary',curDate=today(),wRange=30,eRange=60;
 const ICON={
  diary:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
+ burn:'<path d="M12 21c-4 0-7-2.7-7-6.5 0-3.2 2.2-5.3 3.6-7 .3 1.8 1.2 3 2.4 3.6C11 7.6 12.3 5 14.5 3c.4 3 3 5 4 7.6.4 1 .5 2 .5 3.9C19 18.3 16 21 12 21z"/><path d="M12 21c-1.7 0-3-1.2-3-3 0-1.6 1.2-2.6 2-3.6.6 1.2 1.6 1.6 2.4 1.6.4.6.6 1.2.6 2 0 1.8-1.3 3-3 3"/>',
  weight:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 10a4.5 4.5 0 0 1 7 0"/><path d="M12 10.5l1.5-2"/>',
  stats:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/>',
  plan:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>',
  more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'
 };
-const TABS=[['diary','დღიური'],['weight','წონა'],['stats','ანალიზი'],['plan','გეგმა'],['more','მეტი']];
+const TABS=[['diary','კვება'],['burn','ხარჯვა'],['weight','წონა'],['stats','ანალიზი'],['plan','გეგმა'],['more','მეტი']];
 const V={};
 
 /* steps: type the number, it saves on Enter or when you leave the field; "8 500", "8.500", "8,5k" all work */
@@ -593,21 +603,82 @@ function stepsRow(d,label,ph){const v=S.steps[d];
   return `<div class="wrow"><span>${label}</span><input class="inp" id="${d===curDate?'ds':'ds-'+d}" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="${ph||'ჩაწერე და Enter'}" data-change="steps" data-d="${d}" value="${v!=null?v.toLocaleString('ka-GE'):''}">
     <span class="sok" aria-hidden="true">${v!=null?'✓':''}</span></div>`}
 function saveSteps(d,raw){const v=parseSteps(raw);
-  if(v==null){if(S.steps[d]==null)return;delete S.steps[d];save();render();return toast('ნაბიჯები წაიშალა')}
+  if(v==null){if(S.steps[d]==null)return;delete S.steps[d];syncBurn(d);save();render();return toast('ნაბიჯები წაიშალა')}
   if(!(v>=0&&v<200000))return toast('შეამოწმე რიცხვი');
-  if(S.steps[d]===v)return;S.steps[d]=v;save();render();toast(`${d===today()?'დღეს':d===addDays(today(),-1)?'გუშინ':d}: ${v.toLocaleString('ka-GE')} ნაბიჯი — შენახულია`)}
+  if(S.steps[d]===v)return;S.steps[d]=v;syncBurn(d);save();render();toast(`${d===today()?'დღეს':d===addDays(today(),-1)?'გუშინ':d}: ${v.toLocaleString('ka-GE')} ნაბიჯი — შენახულია`)}
+
+const datebar=d=>`<div class="datebar"><button class="nav" data-act="day" data-n="-1" aria-label="წინა დღე">‹</button>
+  <div class="dl">${dayLabel(d)}<input type="date" value="${d}" data-change="date" aria-label="თარიღი"></div>
+  <button class="nav" data-act="day" data-n="1" aria-label="შემდეგი დღე">›</button></div>`;
+
+/* ---------- expenditure: day total = BMR + NEAT + walking + training + TEF, stored per day in S.burn ---------- */
+const STEP_KCAL_KG_KM=0.5,STRIDE_PER_CM=0.415,TEF_PCT=0.10;
+function weightOn(d){const T=trendSeries();if(T[d]!=null)return T[d];
+  const k=Object.keys(S.weights).filter(x=>x<=d).sort();return k.length?S.weights[k[k.length-1]]:currentWeight()}
+function burnCalc(d){
+  const p=S.profile,q=p.survey||{},w=weightOn(d),bf=q.bf;
+  const mif=mifflin(p,w),kat=bf?370+21.6*w*(1-bf/100):null,bmr=bf?(mif+kat)/2:mif;
+  const jf=(JOB[q.job]||JOB.desk)[0],neat=bmr*(jf-1.1);
+  const steps=S.steps[d]??0,km=steps*p.height*STRIDE_PER_CM/100/1000,walk=km*w*STEP_KCAL_KG_KM;
+  const exm=(S.ex&&S.ex[d])||0,met=(TTYPE[q.ttype]||TTYPE.mixed)[0],ex=exm*(met-1)*3.5*w/200;
+  const ate=dayCounts(d)?dayTotals(d).k:null,tef=ate!=null?ate*TEF_PCT:bmr*TEF_PCT;
+  const total=bmr+neat+walk+ex+tef;
+  return {w:r1(w),mif:r0(mif),kat:kat!=null?r0(kat):null,bmr:r0(bmr),jf,neat:r0(neat),steps,km:r1(km),walk:r0(walk),exm,met,ex:r0(ex),ate:ate!=null?r0(ate):null,tef:r0(tef),total:r0(total)};
+}
+function syncBurn(d){if(!S||!S.profile||d>today()||d<S.startDate)return;(S.burn||(S.burn={}))[d]=burnCalc(d)}
+function burnOf(d){return (S.burn&&S.burn[d])||burnCalc(d)}
+function burnLink(d,ate){if(d>today())return '';const b=burnOf(d),bal=r0(ate-b.total);
+  return `<button class="card burnlink" data-act="tab" data-t="burn"><span>დღის ხარჯი <b>${b.total.toLocaleString('ka-GE')}</b> კკალ</span>
+    <span class="${bal>0?'pos':'neg'}">${ate?`ბალანსი ${bal>0?'+':''}${bal.toLocaleString('ka-GE')}`:'ხარჯვა →'}</span></button>`}
+function exRow(d){const v=S.ex&&S.ex[d];
+  return `<div class="wrow"><span>ვარჯიში</span><input class="inp" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="წუთი" data-change="exm" data-d="${d}" value="${v??''}">
+    <span class="sok" aria-hidden="true">${v!=null?'✓':''}</span></div>`}
+function saveEx(d,raw){const t=String(raw||'').trim();S.ex=S.ex||{};
+  if(!t){if(S.ex[d]==null)return;delete S.ex[d];save();render();return toast('ვარჯიში წაიშალა')}
+  const v=parseInt(t.replace(/\D/g,''),10);if(!(v>=0&&v<=600))return toast('შეამოწმე წუთები');
+  if(S.ex[d]===v)return;S.ex[d]=v;save();render();toast(`ვარჯიში: ${v} წთ — შენახულია`)}
+const fmt=n=>Math.round(n).toLocaleString('ka-GE');
+V.burn=()=>{
+  const d=curDate;if(d>today())return `${datebar(d)}<section class="card"><p class="note">მომავალი დღის ხარჯი ჯერ არ ითვლება.</p></section>`;
+  const b=burnOf(d),p=S.profile,q=p.survey||{},E=expSeries()[d],y=addDays(d,-1);
+  const parts=[['bmr','BMR','var(--acc)'],['neat','NEAT','var(--c)'],['walk','სიარული','var(--f)'],['ex','ვარჯიში','var(--p)'],['tef','TEF','#9a948a']];
+  const bal=b.ate!=null?b.ate-b.total:null;
+  return `${datebar(d)}
+  <section class="card"><div class="burnhead"><div><span class="mute">დღის ხარჯი</span><b>${fmt(b.total)}</b><span class="mute">კკალ</span></div>
+    ${bal!=null?`<div class="r"><span class="mute">შეჭამე ${fmt(b.ate)}</span><b class="${bal>0?'pos':'neg'}">${bal>0?'+':''}${fmt(bal)}</b><span class="mute">${bal>0?'სიჭარბე':'დეფიციტი'}</span></div>`:''}</div>
+    <div class="stack">${parts.map(([k,,c])=>b[k]>0?`<i style="width:${b[k]/b.total*100}%;background:${c}"></i>`:'').join('')}</div>
+    <div class="bparts">${parts.map(([k,l,c])=>`<div><i style="background:${c}"></i>${l}<b>${fmt(b[k])}</b></div>`).join('')}</div></section>
+  <section class="card"><h3>აქტივობა</h3><div class="srows">
+    ${stepsRow(d,'ნაბიჯები')}
+    ${d===today()&&y>=S.startDate&&S.steps[y]==null?stepsRow(y,'გუშინ','ჯერ არ ჩაგიწერია'):''}
+    ${exRow(d)}</div>
+    <p class="note">ვარჯიშის ტიპი გამოკითხვიდან: ${(TTYPE[q.ttype]||TTYPE.mixed)[1]} (MET ${b.met}).</p></section>
+  <section class="card formula"><h3>ფორმულა</h3>
+    <p><b>BMR</b> — ხარჯი მოსვენებულ მდგომარეობაში.<br>Mifflin-St Jeor: 10×${b.w} + 6.25×${p.height} − 5×${p.age} ${p.sex==='m'?'+ 5':'− 161'} = ${fmt(b.mif)}${b.kat!=null?`<br>Katch-McArdle (ცხიმი ${q.bf}%): 370 + 21.6×${b.w}×${r1(1-q.bf/100)} = ${fmt(b.kat)}<br>საშუალო = <b>${fmt(b.bmr)}</b>`:` = <b>${fmt(b.bmr)}</b>`}</p>
+    <p><b>NEAT</b> — ყოფითი მოძრაობა სიარულის გარეშე (სამუშაო: ${(JOB[q.job]||JOB.desk)[1].toLowerCase()}).<br>BMR × (${b.jf} − 1.1) = <b>${fmt(b.neat)}</b></p>
+    <p><b>სიარული</b> — ნაბიჯებიდან.<br>${fmt(b.steps)} ნაბიჯი × ${r0(p.height*STRIDE_PER_CM)} სმ = ${b.km} კმ; ${b.km} × ${b.w} კგ × ${STEP_KCAL_KG_KM} = <b>${fmt(b.walk)}</b></p>
+    <p><b>ვარჯიში</b><br>${b.exm} წთ × (${b.met} − 1) × 3.5 × ${b.w} / 200 = <b>${fmt(b.ex)}</b></p>
+    <p><b>TEF</b> — საკვების მონელება, ${TEF_PCT*100}%.<br>${b.ate!=null?`${fmt(b.ate)} × 0.1`:`კვება არ არის ჩაწერილი, ვიღებ BMR × 0.1`} = <b>${fmt(b.tef)}</b></p>
+    <p class="tot">სულ = ${fmt(b.bmr)} + ${fmt(b.neat)} + ${fmt(b.walk)} + ${fmt(b.ex)} + ${fmt(b.tef)} = <b>${fmt(b.total)} კკალ</b></p></section>
+  <section class="card"><h3>TDEE</h3><div class="kpis"><div class="kpi"><b>${fmt(b.total)}</b><span>ფორმულით, ამ დღეს</span></div>
+    <div class="kpi"><b>${E!=null?fmt(E):'—'}</b><span>ადაპტური, წონის ტრენდიდან</span></div><div class="kpi"><b>${fmt(q.tdee||S.initialTDEE)}</b><span>გამოკითხვიდან</span></div></div>
+    <p class="note">ფორმულა ყოველ დღეს ცალკე ითვლის შენი ნაბიჯებით და ვარჯიშით. ადაპტური TDEE სამიზნეებს ადგენს: ის ჭამისა და წონის რეალური ცვლილებიდან სწავლობს. თუ ეს ორი დიდხანს ძალიან შორდება, ფორმულა შენთვის ზუსტი არ არის.</p></section>
+  ${burnHistory()}`;
+};
+function burnHistory(){
+  const days=dayRange(addDays(today(),-13),today()).filter(x=>x>=S.startDate).reverse();
+  return `<section class="card"><h3>ბოლო 14 დღე</h3><div class="bh"><div class="hd"><span>დღე</span><span>ნაბიჯი</span><span>ხარჯი</span><span>ჭამა</span><span>ბალანსი</span></div>
+  ${days.map(x=>{const b=burnOf(x),bal=b.ate!=null?b.ate-b.total:null;
+    return `<button data-act="burnDay" data-d="${x}" class="${x===curDate?'on':''}"><span>${x===today()?'დღეს':fmtDate(x)}</span><span>${b.steps?fmt(b.steps):'—'}</span><span>${fmt(b.total)}</span><span>${b.ate!=null?fmt(b.ate):'—'}</span><span class="${bal==null?'':bal>0?'pos':'neg'}">${bal==null?'—':(bal>0?'+':'')+fmt(bal)}</span></button>`}).join('')}</div></section>`}
 
 V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
-  return `<div class="datebar"><button class="nav" data-act="day" data-n="-1" aria-label="წინა დღე">‹</button>
-  <div class="dl">${dayLabel(d)}<input type="date" value="${d}" data-change="date" aria-label="თარიღი"></div>
-  <button class="nav" data-act="day" data-n="1" aria-label="შემდეგი დღე">›</button></div>
+  return `${datebar(d)}
   ${checkinDue()?`<button class="banner" data-act="tab" data-t="plan">კვირის განახლება მზადაა — ნახე ახალი გეგმა →</button>`:''}
   <section class="card sum">${ring(t.k,T.k)}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
-  ${stepsCard(`${stepsRow(d,d===today()?'დღეს':'ნაბიჯები')}
-    ${d===today()&&addDays(d,-1)>=S.startDate&&S.steps[addDays(d,-1)]==null?stepsRow(addDays(d,-1),'გუშინ','ჯერ არ ჩაგიწერია'):''}`)}
+  ${burnLink(d,t.k)}
   ${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i);const k=es.reduce((a,e)=>a+e.k,0);
     return `<section class="card meal"><div class="mh"><h3>${m}</h3><span class="mute">${r0(k)} კკალ</span></div>
     ${es.map(e=>`<button class="entry" data-act="editE" data-id="${e.id}"><span class="en">${esc(e.name)}<small>${e.quick?'სწრაფი ჩანაწერი':fmtAmt(e)} · ც ${r0(e.p)} · ცხ ${r0(e.f)} · ნ ${r0(e.c)}</small></span><b>${r0(e.k)}</b></button>`).join('')}
@@ -739,7 +810,7 @@ V.more=()=>{
 function render(){
   if(SV)return renderSurvey();
   if(!S)return startSurvey(false);
-  const titles={diary:'დღიური',weight:'წონა',stats:'ანალიზი',plan:'გეგმა',more:'მეტი'};
+  const titles={diary:'კვება',burn:'ხარჯვა',weight:'წონა',stats:'ანალიზი',plan:'გეგმა',more:'მეტი'};
   $('#app').innerHTML=`<header class="top"><h1>${titles[tab]}</h1><span class="mute">ბალანსი</span></header>${V[tab]()}
   <nav class="tabs"><div class="in">${TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('')}</div></nav>`;
 }
@@ -1123,6 +1194,7 @@ function openAi(desc,ctx,err,keepImg){
 
 /* ---------- actions ---------- */
 const A={
+  burnDay:el=>{curDate=el.dataset.d;render();scrollTo(0,0)},
   svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
     const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
   svNext:()=>{const e=svCheck();if(e)return toast(e);if(SV_STEPS[SV.i]==='result')return svFinish();SV.i++;renderSurvey();scrollTo(0,0)},
@@ -1226,6 +1298,7 @@ const I={
 const P=()=>S.profile;
 const C={
   steps:el=>saveSteps(el.dataset.d,el.value),
+  exm:el=>saveEx(el.dataset.d,el.value),
   date:el=>{if(el.value){curDate=el.value;render()}},
   unit:el=>{const g=qGrams();qty.ui=+el.value;const nu=qty.units[qty.ui].g;
     qty.amt=String(r1(g/nu)||(qty.ui?1:100));$('#qa').value=qty.amt;qprev()},
@@ -1235,7 +1308,7 @@ const C={
   fat:el=>{P().fatPct=+el.value;retarget();render()},
   mp:el=>manual('p',el.value),mf:el=>manual('f',el.value),mc:el=>manual('c',el.value),
   import:el=>{const f=el.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!d.profile||!d.targets)throw 0;
-    if(confirm('იმპორტი ჩაანაცვლებს ამ მოწყობილობის მონაცემებს. გავაგრძელო?')){S=d;save();render();toast('იმპორტი დასრულდა')}}).catch(()=>toast('ფაილი ვერ წავიკითხე'))},
+    if(confirm('იმპორტი ჩაანაცვლებს ამ მოწყობილობის მონაცემებს. გავაგრძელო?')){S=d;S.steps=S.steps||{};save();render();toast('იმპორტი დასრულდა')}}).catch(()=>toast('ფაილი ვერ წავიკითხე'))},
 };
 C.aiPhoto=async el=>{const f=el.files[0];if(!f)return;const d=$('#aid').value;
   try{aiImg=await shrinkPhoto(f)}catch(e){return toast('ფოტო ვერ წავიკითხე')}openAi(d,aiCtx,null,true)};
@@ -1253,12 +1326,13 @@ function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el,e)});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&C[el.dataset.change])C[el.dataset.change](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"]')){e.preventDefault();e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"],[data-change="exm"]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){cache={};if(!document.body.classList.contains('sh'))render()}});
 
+if(S&&S.profile){let n=0;for(let d=S.startDate;d<=today();d=addDays(d,1))if(!S.burn||!S.burn[d]){syncBurn(d);n++}if(n)save()}
 importFromHash();
 function stepsFromHash(){if(location.hash!=='#steps'||!S)return;history.replaceState(null,'',location.pathname+location.search);
-  tab='diary';curDate=today();render();setTimeout(()=>{const i=$('#ds');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)}
+  tab='burn';curDate=today();render();setTimeout(()=>{const i=$('#ds');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)}
 stepsFromHash();
 window.addEventListener('hashchange',()=>{stepsFromHash();if(/^#import/.test(location.hash)){importFromHash();render()}});
 render();
