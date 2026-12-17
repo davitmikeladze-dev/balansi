@@ -123,6 +123,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .cmp .ar{color:var(--mute)}
 .cmp b{font-weight:800}
 
+/* scanner */
+.scan{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.scan video{width:100%;height:100%;object-fit:cover;display:block}
+.scan .frame{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28)}
+.scan .line{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff6b55;box-shadow:0 0 8px #ff6b55}
+.msg{background:var(--acc2);border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 12px}
 /* sheet */
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 #sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0));transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;z-index:31;overscroll-behavior:contain}
@@ -504,7 +510,7 @@ V.more=()=>{
     <div class="row"><button class="btn ghost" data-act="export">ექსპორტი</button><label class="btn ghost" style="position:relative">იმპორტი<input type="file" accept="application/json,.json" data-change="import" style="position:absolute;inset:0;opacity:0"></label></div>
     <button class="btn danger block" style="margin-top:10px" data-act="reset">ყველაფრის წაშლა</button></section>
   <section class="card"><h3>როგორ მუშაობს</h3>
-    <p class="note" style="margin:0">ბალანსი ყოველდღე ადარებს, რამდენს ჭამ და როგორ იცვლება შენი წონა. თუ 3 კვირის განმავლობაში დღეში საშუალოდ 2200 კკალს ჭამ და წონა არ იცვლება, ესე იგი დაახლოებით ამდენს წვავ. ამ შეფასებით აპი კვირაში ერთხელ გთავაზობს ახალ მიზანს. რაც უფრო ზუსტად ჩაწერ კვებას და ხშირად აიწონები, მით უკეთესია შედეგი. ყოველდღიური წონის რყევა (წყალი, მარილი) ტრენდზე თითქმის არ მოქმედებს.</p></section>`;
+    <p class="note" style="margin:0">ბალანსი ყოველდღე ადარებს, რამდენს ჭამ და როგორ იცვლება შენი წონა. თუ 3 კვირის განმავლობაში დღეში საშუალოდ 2200 კკალს ჭამ და წონა არ იცვლება, ესე იგი დაახლოებით ამდენს წვავ. ამ შეფასებით აპი კვირაში ერთხელ გთავაზობს ახალ მიზანს. რაც უფრო ზუსტად ჩაწერ კვებას და ხშირად აიწონები, მით უკეთესია შედეგი. შეფუთულ პროდუქტს შტრიხკოდით მოძებნი: აპი ჯერ შენს შენახულ პროდუქტებში ეძებს, მერე Open Food Facts-ის ღია ბაზაში. თუ ვერ იპოვა, ერთხელ შეიყვან ეტიკეტიდან და მერე უკვე თვითონ იცნობს. ყოველდღიური წონის რყევა (წყალი, მარილი) ტრენდზე თითქმის არ მოქმედებს.</p></section>`;
 };
 
 function render(){
@@ -538,8 +544,8 @@ function renderOnboard(){
 }
 
 /* ---------- sheet ---------- */
-function showSheet(html){$('#sheet').innerHTML=html;document.body.classList.add('sh');$('#sheet').scrollTop=0}
-function closeSheet(){document.body.classList.remove('sh')}
+function showSheet(html){stopScan();$('#sheet').innerHTML=html;document.body.classList.add('sh');$('#sheet').scrollTop=0}
+function closeSheet(){stopScan();document.body.classList.remove('sh')}
 const shHead=t=>`<div class="sh-h"><h2>${t}</h2><button class="x" data-act="close" aria-label="დახურვა">×</button></div>`;
 
 let pick={ctx:null,q:'',src:'all'};
@@ -547,12 +553,13 @@ function openPicker(ctx){pick={ctx,q:'',src:ctx.type==='ing'?'all':(S.recents.le
   showSheet(`${shHead(ctx.type==='ing'?'ინგრედიენტი':MEALS[ctx.meal])}
   <input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
   <div class="seg" id="srcSeg"></div>
+  <button class="btn ghost block" data-act="scan" style="margin-bottom:6px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>შტრიხკოდის სკანირება</button>
   ${ctx.type!=='ing'?`<div class="row" style="margin-bottom:6px"><button class="btn ghost" data-act="quick">სწრაფი ჩანაწერი</button><button class="btn ghost" data-act="newFood">+ ახალი პროდუქტი</button></div>`:''}
   <div id="plist"></div>`);refreshPick();}
 function refreshPick(){
   $('#srcSeg').innerHTML=[['recent','ბოლო'],['all','ყველა'],['mine','ჩემი']].map(([v,l])=>`<button class="${pick.src===v?'on':''}" data-act="src" data-v="${v}">${l}</button>`).join('');
   const q=pick.q.trim().toLowerCase();let arr;
-  if(q)arr=allFoods().filter(f=>f.name.toLowerCase().includes(q));
+  if(q)arr=allFoods().filter(f=>f.name.toLowerCase().includes(q)||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q)));
   else if(pick.src==='recent')arr=S.recents.map(findFood).filter(Boolean);
   else if(pick.src==='mine')arr=S.foods.slice();
   else arr=allFoods();
@@ -560,6 +567,85 @@ function refreshPick(){
   $('#plist').innerHTML=arr.length?arr.slice(0,120).map(f=>{const u=f.recipe?f.units[0]:null;
     return `<button class="fi" data-act="pickF" data-id="${f.id}">${esc(f.name)}<small>${u?`ულუფა (${r0(u.g)} გ): ${r0(f.k*u.g/100)} კკალ`:`100 გ: ${r0(f.k)} კკალ · ც ${r1(f.p)} · ცხ ${r1(f.f)} · ნ ${r1(f.c)}`}</small></button>`}).join('')
     :`<div class="empty">${q?'ვერ მოიძებნა — დაამატე როგორც ახალი პროდუქტი':pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`;
+}
+
+/* ---------- barcode ---------- */
+let scan=null;
+const CAM={video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false};
+function loadZXing(){return window.ZXing?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/zxing.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function zxHints(){const h=new Map(),F=ZXing.BarcodeFormat;
+  h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);return h}
+async function nativeDetector(){
+  if(!('BarcodeDetector' in window))return null;
+  try{const f=await BarcodeDetector.getSupportedFormats();const w=['ean_13','ean_8','upc_a','upc_e','code_128'].filter(x=>f.includes(x));
+    return w.length?new BarcodeDetector({formats:w}):null}catch(e){return null}
+}
+function stopScan(){
+  if(!scan)return;const s=scan;scan=null;clearInterval(s.timer);
+  if(s.stream)s.stream.getTracks().forEach(t=>t.stop());
+}
+async function openScanner(ctx){
+  showSheet(`${shHead('შტრიხკოდი')}
+  <div class="scan"><video id="sv" playsinline muted autoplay></video><div class="frame"></div><div class="line"></div></div>
+  <p class="note" id="sst">კამერა ირთვება…</p>
+  <div class="row" style="margin-top:8px"><input class="inp" id="bc" inputmode="numeric" placeholder="ან შეიყვანე კოდი ხელით" style="margin:0"><button class="btn primary" data-act="bcGo" style="flex:none">ძებნა</button></div>
+  <label class="btn ghost block" style="position:relative;margin-top:8px">ფოტოდან ამოცნობა<input type="file" accept="image/*" capture="environment" data-change="bcPhoto" style="position:absolute;inset:0;opacity:0"></label>`);
+  const me={ctx,done:false};scan=me;const v=$('#sv'),st=()=>$('#sst');
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw {name:'NoCamera'};
+    const nd=await nativeDetector();
+    if(!nd)await loadZXing();
+    const stream=await navigator.mediaDevices.getUserMedia(CAM);
+    if(scan!==me){stream.getTracks().forEach(t=>t.stop());return}
+    me.stream=stream;v.srcObject=stream;await v.play().catch(()=>{});
+    let reader=null,cv=null,busy=false;
+    if(!nd){reader=new ZXing.MultiFormatReader();reader.setHints(zxHints());cv=document.createElement('canvas')}
+    me.timer=setInterval(async()=>{
+      if(scan!==me||busy||v.readyState<2||!v.videoWidth)return;busy=true;
+      try{
+        if(nd){const r=await nd.detect(v);if(r.length)gotCode(me,r[0].rawValue)}
+        else{ // decode the middle band of the frame, where the guide frame is
+          const W=v.videoWidth,H=v.videoHeight,h=Math.round(H*.5),y=Math.round((H-h)/2);
+          cv.width=W;cv.height=h;cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,y,W,h,0,0,W,h);
+          const bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+          try{gotCode(me,reader.decodeWithState(bm).getText())}catch(e){}finally{reader.reset()}
+        }
+      }catch(e){}
+      busy=false;
+    },220);
+    st().textContent='მოათავსე შტრიხკოდი ჩარჩოში — ამოიცნობს თავისით.';
+  }catch(e){if(scan===me&&st())st().textContent=(e&&e.name==='NotAllowedError'?'კამერაზე წვდომა არ არის დაშვებული.':'კამერა ვერ ჩაირთო.')+' შეიყვანე კოდი ხელით ან გადაუღე ფოტო.'}
+}
+function gotCode(me,code){
+  if(scan!==me||me.done)return;code=String(code).replace(/\D/g,'');if(code.length<6)return;
+  me.done=true;if(navigator.vibrate)navigator.vibrate(60);stopScan();lookup(code,me.ctx);
+}
+function offToFood(p,code){
+  const n=p.nutriments||{};let k=n['energy-kcal_100g'];if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;
+  const v=x=>x!=null&&x!==''&&isFinite(+x)?r1(+x):'';
+  const base=(p.product_name_ka||p.product_name||p.product_name_en||p.product_name_ru||p.generic_name||'').trim();
+  const brand=(p.brands||'').split(',')[0].trim();
+  const name=(base&&brand&&!base.toLowerCase().includes(brand.toLowerCase())?base+' ('+brand+')':base||brand).trim();
+  const sq=+p.serving_quantity;
+  return {name,k:v(k),p:v(n.proteins_100g),f:v(n.fat_100g),c:v(n.carbohydrates_100g),units:sq>0?[{n:'ულუფა',g:sq}]:[],barcode:code,noKcal:k==null};
+}
+async function lookup(code,ctx){
+  const local=S.foods.find(f=>f.barcode===code);
+  if(local)return openQty(local,ctx);
+  showSheet(`${shHead('ძებნა…')}<p class="note">კოდი ${esc(code)} — ვეძებ Open Food Facts-ის ღია ბაზაში…</p>`);
+  const token=$('#sheet').firstElementChild;
+  let found=null,state='missing';
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_ka,product_name_en,product_name_ru,generic_name,brands,nutriments,serving_quantity`,{signal:ctl.signal});
+    clearTimeout(to);
+    if(r.ok||r.status===404){const j=await r.json();if(j&&j.status===1&&j.product){found=offToFood(j.product,code);state='found'}}else state='offline';
+  }catch(e){state='offline'}
+  if(!document.body.classList.contains('sh')||$('#sheet').firstElementChild!==token)return; // closed or moved on
+  const msg=state==='found'?(found.noKcal?'პროდუქტი ნაპოვნია, მაგრამ კალორია ბაზაში არ წერია — შეავსე ეტიკეტიდან.':'ნაპოვნია ღია ბაზაში. შეადარე ეტიკეტს, საჭიროებისას შეასწორე და შეინახე.')
+    :state==='offline'?'ბაზასთან კავშირი ვერ დამყარდა. შეიყვანე მონაცემები ეტიკეტიდან — შემდეგ ჯერზე ამ კოდს აპი თვითონ იცნობს.'
+    :'ეს პროდუქტი ბაზაში ჯერ არ არის. შეიყვანე მონაცემები ეტიკეტიდან — შემდეგ ჯერზე ამ კოდს აპი თვითონ იცნობს.';
+  openFoodForm(null,ctx,found||{barcode:code},msg);
 }
 
 let qty=null;
@@ -596,9 +682,10 @@ function openQuick(ctx,entry){
 let quickCtx=null;
 
 let foodCtx=null;
-function openFoodForm(food,ctx){
-  foodCtx={food,ctx};const f=food||{};const u=(f.units||[])[0]||{};
+function openFoodForm(food,ctx,pre,msg){
+  foodCtx={food,ctx};const f=food||pre||{};const u=(f.units||[])[0]||{};
   showSheet(`${shHead(food?'პროდუქტის შეცვლა':'ახალი პროდუქტი')}<div class="form">
+  ${msg?`<p class="msg">${msg}</p>`:''}
   <label>სახელი<input id="fn" value="${esc(f.name||'')}"></label>
   <p class="note" style="margin:-4px 0 8px">მნიშვნელობები 100 გრამზე (ნახე შეფუთვის ეტიკეტზე).</p>
   <div class="grid2"><label>კალორია<input id="fk" type="number" inputmode="decimal" value="${f.k??''}"></label>
@@ -607,6 +694,7 @@ function openFoodForm(food,ctx){
   <label>ნახშირწყალი, გ<input id="fc" type="number" inputmode="decimal" value="${f.c??''}"></label>
   <label>ულუფის სახელი<input id="fun" value="${esc(u.n||'')}" placeholder="მაგ. ცალი"></label>
   <label>ულუფა, გ<input id="fug" type="number" inputmode="decimal" value="${u.g??''}"></label></div>
+  <label>შტრიხკოდი<input id="fb" inputmode="numeric" value="${esc(f.barcode||'')}" placeholder="არასავალდებულო"></label>
   <button class="btn primary block" data-act="foodOk">შენახვა</button>
   ${food?`<button class="btn danger block" style="margin-top:8px" data-act="delFood">წაშლა</button>`:''}</div>`);
 }
@@ -667,13 +755,17 @@ const A={
     const L=ensureDay(curDate);const i=L.entries.findIndex(x=>x.id===e.id);if(i>=0)L.entries[i]=e;else L.entries.push(e);
     save();closeSheet();render();
   },
+  scan:()=>openScanner(pick.ctx),
+  bcGo:()=>{const code=$('#bc').value.replace(/\D/g,'');if(code.length<6)return toast('შეიყვანე შტრიხკოდი');const ctx=scan?scan.ctx:pick.ctx;stopScan();lookup(code,ctx)},
   newFood:()=>openFoodForm(null,document.body.classList.contains('sh')&&pick.ctx&&pick.ctx.type==='entry'?pick.ctx:null),
   editFood:el=>openFoodForm(findFood(el.dataset.id),null),
   foodOk:()=>{
     const name=$('#fn').value.trim(),k=num($('#fk').value);if(!name)return toast('შეიყვანე სახელი');
     const p=num($('#fp').value)||0,f=num($('#ff').value)||0,c=num($('#fc').value)||0;
     const kk=k!=null?k:p*4+f*9+c*4;const un=$('#fun').value.trim(),ug=num($('#fug').value);
+    const bc=$('#fb').value.replace(/\D/g,'');
     const food={id:foodCtx.food?foodCtx.food.id:'u'+uid(),name,k:kk,p,f,c,units:un&&ug>0?[{n:un,g:ug}]:[],custom:true};
+    if(bc){food.barcode=bc;S.foods.forEach(x=>{if(x.barcode===bc&&x.id!==food.id)delete x.barcode})}
     const i=S.foods.findIndex(x=>x.id===food.id);if(i>=0)S.foods[i]=food;else S.foods.unshift(food);save();
     if(foodCtx.ctx)return openQty(food,foodCtx.ctx);
     closeSheet();render();toast('შენახულია');
@@ -718,6 +810,15 @@ const C={
   height:el=>{P().height=+el.value||P().height;reinit()},act:el=>{P().activity=+el.value;reinit()},
   import:el=>{const f=el.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!d.profile||!d.targets)throw 0;
     if(confirm('იმპორტი ჩაანაცვლებს ამ მოწყობილობის მონაცემებს. გავაგრძელო?')){S=d;save();render();toast('იმპორტი დასრულდა')}}).catch(()=>toast('ფაილი ვერ წავიკითხე'))},
+};
+C.bcPhoto=async el=>{
+  const file=el.files[0];if(!file)return;const ctx=scan?scan.ctx:pick.ctx;const st=$('#sst');if(st)st.textContent='ფოტოს ვამუშავებ…';
+  let code=null;
+  try{const nd=await nativeDetector();if(nd){const r=await nd.detect(await createImageBitmap(file));if(r.length)code=r[0].rawValue}}catch(e){}
+  if(!code){try{await loadZXing();const url=URL.createObjectURL(file);const res=await new ZXing.BrowserMultiFormatReader(zxHints()).decodeFromImageUrl(url);URL.revokeObjectURL(url);code=res.getText()}catch(e){}}
+  el.value='';
+  if(!code){if(st)st.textContent='ფოტოზე შტრიხკოდი ვერ ვიპოვე. სცადე უფრო ახლოდან და კარგ განათებაზე, ან შეიყვანე კოდი ხელით.';return}
+  stopScan();lookup(code,ctx);
 };
 function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.targets;T.k=T.p*4+T.f*9+T.c*4;save();render()}
 function reinit(){S.initialTDEE=Math.round(mifflin(P(),S.weights[S.startDate]??P().weight0)*P().activity);save();render()}
