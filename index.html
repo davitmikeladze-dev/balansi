@@ -714,7 +714,7 @@ V.more=()=>{
     ${S.foods.length?S.foods.map(f=>`<div class="li"><span>${esc(f.name)}<br><small class="mute">${f.recipe?'რეცეპტი · ულუფა '+r0(f.units[0].g)+' გ · '+r0(f.k*f.units[0].g/100)+' კკალ':'100 გ: '+r0(f.k)+' კკალ'}</small></span><button class="btn ghost" data-act="${f.recipe?'editRecipe':'editFood'}" data-id="${f.id}">შეცვლა</button></div>`).join(''):'<div class="empty">ჯერ არაფერი დაგიმატებია</div>'}
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="newFood">+ პროდუქტი</button><button class="btn ghost" data-act="newRecipe">+ რეცეპტი</button></div></section>
   <section class="card form"><h3>AI შეფასება (Claude)</h3>
-    <p class="note" style="margin:0 0 10px">როცა საჭმელი ბაზაში არ არის, Claude-ი აღწერით („1 თეფში ხარჩო“) შეაფასებს კალორიას და მაკროებს. ამისთვის საჭიროა შენი Anthropic API გასაღები: <b>console.anthropic.com</b> → API Keys. გამოყენება ფასიანია და ბალანსი შენს Anthropic ანგარიშზე უნდა იყოს — ერთი შეფასება დაახლოებით 1–3 ცენტია.</p>
+    <p class="note" style="margin:0 0 10px">როცა საჭმელი ბაზაში არ არის, Claude-ი ფოტოთი ან აღწერით („1 თეფში ხარჩო“) შეაფასებს კალორიას და მაკროებს. ამისთვის საჭიროა შენი Anthropic API გასაღები: <b>console.anthropic.com</b> → API Keys. გამოყენება ფასიანია და ბალანსი შენს Anthropic ანგარიშზე უნდა იყოს — ერთი შეფასება დაახლოებით 1–3 ცენტია.</p>
     ${aiKey()?`<p class="note" style="margin:0 0 8px">✓ გასაღები შენახულია ამ მოწყობილობაზე.</p><button class="btn danger block" data-act="aiDel">გასაღების წაშლა</button>`
       :`<label>API გასაღები<input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="btn primary block" data-act="aiSave">შენახვა</button>`}
     <p class="note">გასაღები ინახება მხოლოდ ამ ტელეფონზე და ექსპორტში არ ხვდება. Claude-ს ეგზავნება მხოლოდ საჭმლის აღწერა.</p></section>
@@ -846,6 +846,7 @@ function openPicker(ctx){pick={ctx,q:'',src:ctx.type==='ing'?'all':(S.recents.le
   <input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
   <div class="seg" id="srcSeg"></div>
   <button class="btn ghost block" data-act="scan" style="margin-bottom:6px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>შტრიხკოდის სკანირება</button>
+  ${ctx.type!=='ing'?`<button class="btn ghost block" data-act="aiPhotoOpen" style="margin-bottom:6px">📷 ფოტოთი შეფასება (AI)</button>`:''}
   ${ctx.type!=='ing'?`<div class="row" style="margin-bottom:6px"><button class="btn ghost" data-act="quick">სწრაფი ჩანაწერი</button><button class="btn ghost" data-act="newFood">+ ახალი პროდუქტი</button></div>`:''}
   <div id="plist"></div>`);refreshPick();}
 const foodRow=f=>{const u=f.recipe?f.units[0]:null;
@@ -1084,18 +1085,18 @@ const AI_SCHEMA={type:'object',additionalProperties:false,
   properties:{food_name:{type:'string'},portion_grams:{type:'number'},kcal:{type:'number'},protein_g:{type:'number'},
     fat_g:{type:'number'},carbs_g:{type:'number'},confidence:{type:'string',enum:['low','medium','high']},note:{type:'string'}}};
 const AI_SYSTEM=`You estimate the nutrition of foods for a calorie-tracking app used in Georgia (the country).
-The user describes a food or meal, usually in Georgian, sometimes with an amount. Estimate the portion they describe: its weight in grams and its total calories, protein, fat and carbohydrates.
+The user describes a food or meal, usually in Georgian, sometimes with an amount, and may send a photo of it. With a photo, estimate what is visible on the plate (use plate, cutlery and hands for scale); any text from the user adds details or corrects the photo. Estimate the portion: its weight in grams and its total calories, protein, fat and carbohydrates.
 If no amount is given, assume one typical single serving as eaten in Georgia. For Georgian dishes, assume typical Georgian home or restaurant recipes. Give one best estimate, not a range.
-Write food_name and note in Georgian. food_name is a short name for the food. note is one short sentence with the main assumption (portion size or recipe).
+Write food_name and note in Georgian. food_name is a short name for the food; for a plate with several foods, list them briefly (e.g. "მწვადი, კარტოფილი, სალათი") and give totals for the whole plate. note is one short sentence with the main assumption (portion size or recipe).
 confidence: high for simple foods with well-known values, medium for typical dishes, low when the description is vague or the recipe varies a lot.`;
-async function aiEstimate(desc){
+async function aiEstimate(desc,img){
   await loadSDK();
   const client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true});
   const res=await client.beta.messages.create({
     model:AI_MODEL,max_tokens:16000,
     betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
     output_config:{effort:'low',format:{type:'json_schema',schema:AI_SCHEMA}},
-    system:AI_SYSTEM,messages:[{role:'user',content:desc}],
+    system:AI_SYSTEM,messages:[{role:'user',content:img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:desc||'შეაფასე ფოტოზე გამოსახული საჭმელი.'}]:desc}],
   });
   if(res.stop_reason==='refusal')throw {kind:'refusal'};
   const txt=res.content.filter(b=>b.type==='text').map(b=>b.text).join('');
@@ -1115,15 +1116,23 @@ function aiErrText(e){
   if(A_&&e instanceof A_.APIError){if(e.status===402)return 'Anthropic-ის ანგარიშზე თანხა არ არის (Billing).';if(e.status>=500)return 'Anthropic-ის სერვისი დროებით მიუწვდომელია. სცადე მოგვიანებით.';return 'შეცდომა ('+e.status+'). სცადე თავიდან.'}
   return 'შეფასება ვერ მოხერხდა. სცადე თავიდან.';
 }
-let aiCtx=null;
-function openAi(desc,ctx,err){
-  aiCtx=ctx;
+let aiCtx=null,aiImg=null;
+function shrinkPhoto(file){ // longest side 1024 px, JPEG: smaller upload and fewer tokens
+  return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const sc=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function openAi(desc,ctx,err,keepImg){
+  aiCtx=ctx;if(!keepImg)aiImg=null;
   if(!aiKey()){showSheet(`${shHead('AI შეფასება')}<p class="note" style="margin-top:0">AI შეფასებისთვის საჭიროა შენი Anthropic API გასაღები. ჩართე „მეტი“ → „AI შეფასება (Claude)“.</p>
     <button class="btn primary block" data-act="aiSetup">პარამეტრებზე გადასვლა</button>`);return}
   showSheet(`${shHead('AI შეფასება')}<div class="form">
     ${err?`<p class="msg" style="background:var(--soft);color:var(--warn)">${esc(err)}</p>`:''}
-    <label>რა შეჭამე და რამდენი?<textarea class="inp" id="aid" placeholder="მაგ. 2 ნაჭერი ნაპოლეონი; 1 თეფში ხარჩო; ბურგერი კარტოფილით">${esc(desc||'')}</textarea></label>
-    <p class="note" style="margin:-4px 0 10px">რაც უფრო ზუსტად აღწერ (რაოდენობა, როგორ იყო მომზადებული), მით უკეთესია შეფასება. აღწერა გაიგზავნება Anthropic-ში.</p>
+    <label class="btn ghost block" style="position:relative;margin-bottom:10px">${aiImg?'ფოტოს შეცვლა':'📷 საჭმლის ფოტო'}<input type="file" accept="image/*" capture="environment" data-change="aiPhoto" style="position:absolute;inset:0;opacity:0"></label>
+    ${aiImg?`<img src="data:image/jpeg;base64,${aiImg}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px;max-height:260px;object-fit:cover"><button class="btn ghost block" data-act="aiNoImg" style="margin:-4px 0 10px">ფოტოს მოშორება</button>`:''}
+    <label>${aiImg?'დამატებითი დეტალები (არასავალდებულო)':'რა შეჭამე და რამდენი?'}<textarea class="inp" id="aid" placeholder="მაგ. 2 ნაჭერი ნაპოლეონი; 1 თეფში ხარჩო; ბურგერი კარტოფილით">${esc(desc||'')}</textarea></label>
+    <p class="note" style="margin:-4px 0 10px">რაც უფრო ზუსტად აღწერ (რაოდენობა, როგორ იყო მომზადებული), მით უკეთესია შეფასება. ფოტოზე თეფში მთლიანად უნდა ჩანდეს. აღწერა და ფოტო გაიგზავნება Anthropic-ში.</p>
     <button class="btn primary block" data-act="aiGo" id="aig">შეფასება</button></div>`);
 }
 
@@ -1183,13 +1192,15 @@ const A={
   },
   scan:()=>openScanner(pick.ctx),
   aiOpen:()=>openAi(pick.q.trim(),pick.ctx),
+  aiPhotoOpen:()=>openAi('',pick.ctx),
+  aiNoImg:()=>{aiImg=null;openAi($('#aid').value,aiCtx,null,true)},
   aiSetup:()=>{closeSheet();tab='more';render();setTimeout(()=>{const k=$('#aikey');if(k){k.scrollIntoView({block:'center'});k.focus()}},50)},
   aiGo:async()=>{
-    const desc=$('#aid').value.trim();if(desc.length<2)return toast('აღწერე, რა შეჭამე');
+    const desc=$('#aid').value.trim();if(desc.length<2&&!aiImg)return toast('გადაუღე ფოტო ან აღწერე, რა შეჭამე');
     const btn=$('#aig');btn.disabled=true;btn.textContent='ვაფასებ…';const token=$('#sheet').firstElementChild;
-    let j=null,err=null;try{j=await aiEstimate(desc)}catch(e){err=aiErrText(e)}
+    let j=null,err=null;try{j=await aiEstimate(desc,aiImg)}catch(e){err=aiErrText(e)}
     if(!document.body.classList.contains('sh')||$('#sheet').firstElementChild!==token)return;
-    if(err)return openAi(desc,aiCtx,err);
+    if(err)return openAi(desc,aiCtx,err,true);
     const g=j.portion_grams,per=v=>r1(v/g*100);
     const conf={low:'დაბალი',medium:'საშუალო',high:'მაღალი'}[j.confidence]||'';
     openFoodForm(null,aiCtx,{name:j.food_name,k:per(j.kcal),p:per(j.protein_g),f:per(j.fat_g),c:per(j.carbs_g),units:[{n:'ულუფა',g:r0(g)}]},
@@ -1251,6 +1262,8 @@ const C={
   import:el=>{const f=el.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||!d.profile||!d.targets)throw 0;
     if(confirm('იმპორტი ჩაანაცვლებს ამ მოწყობილობის მონაცემებს. გავაგრძელო?')){S=d;save();render();toast('იმპორტი დასრულდა')}}).catch(()=>toast('ფაილი ვერ წავიკითხე'))},
 };
+C.aiPhoto=async el=>{const f=el.files[0];if(!f)return;const d=$('#aid').value;
+  try{aiImg=await shrinkPhoto(f)}catch(e){return toast('ფოტო ვერ წავიკითხე')}openAi(d,aiCtx,null,true)};
 C.bcPhoto=async el=>{
   const file=el.files[0];if(!file)return;const ctx=scan?scan.ctx:pick.ctx;const st=$('#sst');if(st)st.textContent='ფოტოს ვამუშავებ…';
   let code=null;
