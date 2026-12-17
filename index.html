@@ -83,7 +83,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .bp{background:var(--p)}.bf{background:var(--f)}.bc{background:var(--c)}.bk{background:var(--acc)}
 .over .t span{color:var(--warn)}
 .wrow{display:flex;align-items:center;gap:10px;padding:10px 14px}
-.body2{padding:6px 0}.body2 .wrow{padding:6px 14px}.body2 .wrow>span{width:72px;flex:none}.wrow .sok{width:44px;flex:none;text-align:center;color:var(--acc);font-weight:700}
+.srows{margin:2px 0 10px}.srows .wrow{padding:4px 0}.srows .wrow>span:first-child{width:72px;flex:none}.wrow .sok{width:18px;flex:none;text-align:center;color:var(--acc);font-weight:700}
 .hl{display:flex;align-items:center;gap:6px;margin:2px 14px 6px;color:var(--p);font-weight:700;font-size:13px;padding:6px 0}
 .steps-tpl{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
 ol.how{padding-left:20px;margin:6px 0 10px;font-size:14px}ol.how li{margin-bottom:8px}
@@ -598,7 +598,7 @@ function saveSteps(d,raw){const v=parseSteps(raw);
   if(S.steps[d]===v)return;S.steps[d]=v;save();render();toast(`${d===today()?'დღეს':d===addDays(today(),-1)?'გუშინ':d}: ${v.toLocaleString('ka-GE')} ნაბიჯი — შენახულია`)}
 
 V.diary=()=>{
-  const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d),w=S.weights[d];
+  const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
   return `<div class="datebar"><button class="nav" data-act="day" data-n="-1" aria-label="წინა დღე">‹</button>
   <div class="dl">${dayLabel(d)}<input type="date" value="${d}" data-change="date" aria-label="თარიღი"></div>
   <button class="nav" data-act="day" data-n="1" aria-label="შემდეგი დღე">›</button></div>
@@ -606,11 +606,8 @@ V.diary=()=>{
   <section class="card sum">${ring(t.k,T.k)}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
-  <section class="card body2"><div class="wrow"><span>წონა</span><input class="inp" id="dw" type="number" step="0.1" inputmode="decimal" placeholder="კგ" value="${w??''}">
-    <button class="btn ghost" data-act="saveDW">${w!=null?'განახლება':'შენახვა'}</button></div>
-    ${stepsRow(d,'ნაბიჯები')}
-    ${d===today()&&addDays(d,-1)>=S.startDate&&S.steps[addDays(d,-1)]==null?stepsRow(addDays(d,-1),'გუშინ','გუშინდელი ნაბიჯები'):''}
-</section>
+  ${stepsCard(`${stepsRow(d,d===today()?'დღეს':'ნაბიჯები')}
+    ${d===today()&&addDays(d,-1)>=S.startDate&&S.steps[addDays(d,-1)]==null?stepsRow(addDays(d,-1),'გუშინ','ჯერ არ ჩაგიწერია'):''}`)}
   ${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i);const k=es.reduce((a,e)=>a+e.k,0);
     return `<section class="card meal"><div class="mh"><h3>${m}</h3><span class="mute">${r0(k)} კკალ</span></div>
     ${es.map(e=>`<button class="entry" data-act="editE" data-id="${e.id}"><span class="en">${esc(e.name)}<small>${e.quick?'სწრაფი ჩანაწერი':fmtAmt(e)} · ც ${r0(e.p)} · ცხ ${r0(e.f)} · ნ ${r0(e.c)}</small></span><b>${r0(e.k)}</b></button>`).join('')}
@@ -643,12 +640,13 @@ V.weight=()=>{
 
 function stepsAvg(n){const ds=dayRange(addDays(today(),-n),addDays(today(),-1)).filter(d=>S.steps[d]!=null);
   return ds.length?{v:ds.reduce((a,d)=>a+S.steps[d],0)/ds.length,n:ds.length}:null}
-function stepsCard(){
-  const d14=dayRange(addDays(today(),-13),today());if(!d14.some(d=>S.steps[d]!=null))return '';
+function stepsCard(rows){
+  const d14=dayRange(addDays(today(),-13),today()),has=d14.some(d=>S.steps[d]!=null);
+  if(!has)return rows?`<section class="card"><h3>ნაბიჯები</h3><div class="srows">${rows}</div></section>`:'';
   const a7=stepsAvg(7),a30=stepsAvg(30),q=S.profile.survey;let cmp='';
   if(q&&a7&&a7.n>=4&&q.steps!=='unk'){const lim={lt4:[0,4000],s4:[4000,8000],s8:[8000,12000],s12:[12000,1e9]}[q.steps];
     if(a7.v<lim[0]||a7.v>lim[1])cmp=`<p class="note">გამოკითხვაში მიუთითე ${STEPS[q.steps][1]} ნაბიჯი, რეალური საშუალო ${r0(a7.v).toLocaleString('ka-GE')}-ია. ხარჯს აპი მაინც შენი კვებისა და წონის მიხედვით აზუსტებს, მაგრამ თუ საწყისი შეფასების განახლება გინდა, „მეტში“ გამოკითხვა თავიდან გაიარე.</p>`}
-  return `<section class="card"><h3>ნაბიჯები — ბოლო 14 დღე</h3>
+  return `<section class="card"><h3>ნაბიჯები — ბოლო 14 დღე</h3>${rows?`<div class="srows">${rows}</div>`:''}
     <div class="kpis"><div class="kpi"><b>${S.steps[today()]!=null?S.steps[today()].toLocaleString('ka-GE'):'—'}</b><span>დღეს</span></div>
     <div class="kpi"><b>${a7?r0(a7.v).toLocaleString('ka-GE'):'—'}</b><span>7 დღის საშუალო</span></div>
     <div class="kpi"><b>${a30?r0(a30.v).toLocaleString('ka-GE'):'—'}</b><span>30 დღის საშუალო</span></div></div>
@@ -1134,7 +1132,6 @@ const A={
   tab:el=>{tab=el.dataset.t;if(tab==='diary')curDate=curDate||today();render();scrollTo(0,0)},
   day:el=>{curDate=addDays(curDate,+el.dataset.n);render()},
   close:closeSheet,
-  saveDW:()=>{const v=num($('#dw').value);if(v==null){delete S.weights[curDate]}else if(v<25||v>400)return toast('შეამოწმე წონა');else S.weights[curDate]=v;save();render();toast('წონა შენახულია')},
   addW:()=>{const d=$('#wd').value||today(),v=num($('#wv').value);if(v==null||v<25||v>400)return toast('შეიყვანე წონა');if(d>today())return toast('მომავალი თარიღი არ შეიძლება');S.weights[d]=v;save();render();toast('შენახულია')},
   delW:el=>{if(confirm('წავშალო ეს აწონვა?')){delete S.weights[el.dataset.d];save();render()}},
   wr:el=>{wRange=+el.dataset.v;render()},
