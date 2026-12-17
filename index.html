@@ -691,7 +691,29 @@ function saveEx(d,raw){const t=String(raw||'').trim();S.ex=S.ex||{};
   if(S.ex[d]===v)return;S.ex[d]=v;save();render();toast(`ვარჯიში: ${v} წთ — შენახულია`)}
 function bfRow(d){const B=bfOn(d),own=S.bfs&&S.bfs[d]!=null;
   return `<div class="wrow"><span>ცხიმი, %</span><input class="inp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${B?B.v+' (ბოლო'+(B.d?', '+fmtDate(B.d):', გამოკითხვა')+')':'მაგ. 22'}" data-change="bf" data-d="${d}" value="${own?S.bfs[d]:''}">
-    <span class="sok" aria-hidden="true">${own?'✓':''}</span></div>${B?'':'<p class="note" style="margin:0 0 10px">ჩაწერე სასწორის ან გაზომვის ცხიმის %, და BMR FFM-იდან დაითვლება.</p>'}`}
+    <span class="sok" aria-hidden="true">${own?'✓':''}</span></div>
+    <button class="btn ghost block" data-act="tape" data-d="${d}" style="margin:2px 0 8px">📏 სანტიმეტრით დათვლა</button>${B?'':'<p class="note" style="margin:0 0 10px">ჩაწერე ცხიმის % ან გაიზომე სანტიმეტრით, და BMR FFM-იდან დაითვლება.</p>'}`}
+/* body fat from a tape measure: US Navy (waist, neck, + hip for women) and RFM (waist), averaged */
+function tapeBf(t){const p=S.profile,h=p.height,f=p.sex!=='m',out={};
+  if(t.waist>0&&t.neck>0&&(!f||t.hip>0)){const x=f?t.waist+t.hip-t.neck:t.waist-t.neck;
+    if(x>0)out.navy=f?495/(1.29579-0.35004*Math.log10(x)+0.221*Math.log10(h))-450:495/(1.0324-0.19077*Math.log10(x)+0.15456*Math.log10(h))-450}
+  if(t.waist>0)out.rfm=(f?76:64)-20*h/t.waist;
+  const v=[out.navy,out.rfm].filter(x=>isFinite(x)&&x>=3&&x<=60);out.bf=v.length?r1(v.reduce((a,b)=>a+b)/v.length):null;return out}
+function lastTape(){const m=S.tape||{},k=Object.keys(m).sort();return k.length?m[k[k.length-1]]:{}}
+function readTape(){const g=id=>{const e=$('#'+id);return e?num(e.value):null};return {waist:g('tw'),neck:g('tn'),hip:g('th')}}
+function tapePrev(){const r=tapeBf(readTape()),e=$('#tp');if(!e)return;
+  e.innerHTML=r.bf!=null?`ცხიმი ≈ <b>${r.bf}%</b><br><span class="mute">${r.navy!=null?'Navy '+r1(r.navy)+'%':''}${r.navy!=null&&r.rfm!=null?' · ':''}${r.rfm!=null?'RFM '+r1(r.rfm)+'%':''} · FFM ≈ ${r1(weightOn(today())*(1-r.bf/100))} კგ</span>`:'<span class="mute">ჩაწერე გაზომვები</span>'}
+function openTape(d){const L=lastTape(),f=S.profile.sex!=='m',cur=(S.tape||{})[d]||{};
+  const fld=(id,k,l,h)=>`<label>${l}<input class="inp" id="${id}" type="text" inputmode="decimal" data-input="tape" placeholder="${L[k]?'ბოლოს '+L[k]:'სმ'}" value="${cur[k]??''}"><small class="mute">${h}</small></label>`;
+  showSheet(`${shHead('ცხიმი სანტიმეტრით')}<div class="form">
+    ${fld('tw','waist','წელი, სმ','ჭიპის დონეზე, ჰორიზონტალურად, ჩვეულებრივი ამოსუნთქვის ბოლოს. მუცელს ნუ შეიწევ.')}
+    ${fld('tn','neck','კისერი, სმ','ხორხის ქვემოთ, სანტიმეტრი წინ ოდნავ დახრილი.')}
+    ${f?fld('th','hip','თეძო, სმ','დუნდულების ყველაზე განიერ ადგილას.'):''}
+    <p class="note">გაიზომე დილით, უზმოზე, შიშველ კანზე; სანტიმეტრი მჭიდროდ, მაგრამ კანი არ უნდა ჩაიზნიქოს. თითო ზომა ორჯერ გაიზომე და საშუალო ჩაწერე.</p>
+    <p class="msg" id="tp" style="background:var(--soft)"></p>
+    <button class="btn primary block" data-act="tapeSave" data-d="${d}">შენახვა</button></div>`);tapePrev()}
+function saveTape(d){const t=readTape(),r=tapeBf(t);if(r.bf==null)return toast('შეამოწმე გაზომვები');
+  S.tape=S.tape||{};S.tape[d]={waist:t.waist,neck:t.neck,...(t.hip?{hip:t.hip}:{})};closeSheet();saveBf(d,String(r.bf))}
 function saveBf(d,raw){const t=String(raw||'').trim().replace(',','.');S.bfs=S.bfs||{};
   if(!t){if(S.bfs[d]==null)return;delete S.bfs[d]}else{const v=parseFloat(t);if(!(v>=3&&v<=60))return toast('ცხიმის % 3-დან 60-მდე');if(S.bfs[d]===v)return;S.bfs[d]=v}
   // a measurement holds from its day on: refresh the stored burn of that day and every later one
@@ -1272,6 +1294,8 @@ function openAi(desc,ctx,err,keepImg){
 
 /* ---------- actions ---------- */
 const A={
+  tape:el=>openTape(el.dataset.d),
+  tapeSave:el=>saveTape(el.dataset.d),
   burnDay:el=>{curDate=el.dataset.d;render();scrollTo(0,0)},
   svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
     const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
@@ -1369,6 +1393,7 @@ const A={
   reset:()=>ask('მართლა წავშალო ყველა მონაცემი? ამის დაბრუნება შეუძლებელია.','წაშლა').then(ok=>{if(ok){try{localStorage.removeItem(KEY)}catch(e){}cloudReset();S=null;tab='diary';render()}}),
 };
 const I={
+  tape:()=>tapePrev(),
   sv:el=>{SV.a[el.name]=el.value},
   q:el=>{pick.q=el.value;refreshPick()},
   amt:el=>{qty.amt=el.value;qprev()},
