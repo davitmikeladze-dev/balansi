@@ -718,9 +718,6 @@ V.more=()=>{
     ${aiKey()?`<p class="note" style="margin:0 0 8px">✓ გასაღები შენახულია ამ მოწყობილობაზე.</p><button class="btn danger block" data-act="aiDel">გასაღების წაშლა</button>`
       :`<label>API გასაღები<input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="btn primary block" data-act="aiSave">შენახვა</button>`}
     <p class="note">გასაღები ინახება მხოლოდ ამ ტელეფონზე და ექსპორტში არ ხვდება. Claude-ს ეგზავნება მხოლოდ საჭმლის აღწერა.</p></section>
-  <section class="card"><h3>Apple Health — ნაბიჯები და წონა</h3>
-    <p class="note" style="margin:0 0 10px">ნაბიჯები და წონა შეგიძლია iPhone-ის Health-იდან გადმოიტანო „Shortcuts“ აპის მალსახმობით. ერთხელ აწყობ, მერე ორი შეხებაა.</p>
-    <button class="btn ghost block" data-act="healthHelp">როგორ დავაყენო</button></section>
   <section class="card"><h3>მონაცემები</h3>
     <p class="note" style="margin:0 0 10px">ყველაფერი ინახება მხოლოდ ამ მოწყობილობაზე. სხვა ტელეფონზე გადასატანად გამოიყენე ექსპორტი.</p>
     <div class="row"><button class="btn ghost" data-act="export">ექსპორტი</button><label class="btn ghost" style="position:relative">იმპორტი<input type="file" accept="application/json,.json" data-change="import" style="position:absolute;inset:0;opacity:0"></label></div>
@@ -1053,28 +1050,6 @@ function importFromHash(){
   if(!S)return;const recs=parseImport(h.slice(1));
   if(recs.length){applyImport(recs);curDate=recs[recs.length-1].date<=today()?recs[recs.length-1].date:today();tab='diary'}
 }
-function openHealthHelp(){
-  showSheet(`${shHead('Health-იდან გადმოტანა')}
-  <p class="note" style="margin-top:0">ვებ-აპს Health-ზე პირდაპირი წვდომა არ აქვს — ეს მხოლოდ App Store-ის აპებს ეძლევა. ამიტომ შუამავლად iPhone-ის „Shortcuts“ (მალსახმობები) აპი გამოიყენება: ის კითხულობს Health-ს და მონაცემს ბალანსს გადასცემს. Shortcuts-ის მენიუ ინგლისურადაა, ამიტომ სახელები ინგლისურად წერია.</p>
-  <h3>ერთჯერადი აწყობა</h3>
-  <ol class="how">
-   <li>გახსენი <b>Shortcuts</b> → ზემოთ <b>+</b>.</li>
-   <li>დაამატე <b>Find Health Samples</b>: Type → <b>Steps</b>; ფილტრი <b>Start Date</b> → <b>is today</b>; <b>Group By</b> → <b>Day</b>.</li>
-   <li>დაამატე <b>Calculate Statistics</b> → <b>Sum</b> of <b>Health Samples</b>.</li>
-   <li><i>წონისთვისაც (არასავალდებულო):</i> კიდევ ერთი <b>Find Health Samples</b>: Type → <b>Weight</b>, Sort by → <b>Start Date</b>, Order → <b>Latest First</b>, Limit → <b>1</b>.</li>
-   <li>დაამატე <b>Format Date</b>: <b>Current Date</b>, Date Format → <b>Custom</b> → ჩაწერე <code>yyyy-MM-dd</code>.</li>
-   <li>დაამატე <b>Text</b> და ჩაწერე ქვემოთ მოცემული ნიმუში. კვადრატული ფრჩხილების ნაცვლად ჩასვი ცვლადები (კლავიატურის ზემოთ ზოლიდან): <b>Formatted Date</b>, <b>Statistics Result</b> და (თუ წონაც გინდა) <b>Health Samples</b>.
-     <div class="steps-tpl" style="margin-top:6px">balansi:date=[Formatted Date]&steps=[Statistics Result]&weight=[Health Samples]</div>
-     <small class="mute">წონა თუ არ გინდა, ბოლო ნაწილი (&weight=…) წაშალე.</small></li>
-   <li>დაამატე <b>Copy to Clipboard</b>.</li>
-   <li>დაარქვი, მაგ. „ბალანსი“ და დაამატე მთავარ ეკრანზე ან ვიჯეტად (ზემოთ სახელზე შეხება → <b>Add to Home Screen</b>). პირველ გაშვებაზე Health-ზე წვდომას გკითხავს — დაუშვი.</li>
-  </ol>
-  <h3>ყოველდღე</h3>
-  <ol class="how"><li>გაუშვი მალსახმობი.</li><li>გახსენი ბალანსი → დღიურში <b>„Health-იდან ჩასმა“</b> (iPhone შეიძლება ჩასმის ნებართვას გკითხოს — „Allow Paste“).</li></ol>
-  <p class="note">საღამოს გაშვება ჯობია — მაშინ დღის ნაბიჯები თითქმის სრულია. იმავე დღეზე განმეორებით ჩასმა ძველ რიცხვს ანაცვლებს. პირველად შეადარე Health-ში ნაჩვენებ რიცხვს: თუ Apple Watch-იც გაქვს და რიცხვი ზედმეტად დიდია, ნაბიჯ 2-ში დაამატე ფილტრი <b>Source</b> → შენი iPhone ან საათი.</p>
-  <p class="note">თუ ბალანსს Safari-ში იყენებ (არა მთავარი ეკრანიდან), მე-7 ნაბიჯის ნაცვლად შეგიძლია <b>Open URLs</b> დაამატო მისამართით <code>${'https://davitmikeladze-dev.github.io/balansi/'}#import?</code> + იგივე ტექსტი — მაშინ ჩასმაც აღარ დაგჭირდება.</p>
-  <p class="note">Android-ზე ვებ-აპს Health Connect-თან წვდომა არ აქვს — იქ ნაბიჯები დღიურში ხელით შეიყვანე.</p>`);
-}
 
 /* ---------- AI estimate: Claude, called from the browser with the user's own API key ---------- */
 const AI_MODEL='claude-opus-5-5',AIKEY='balansi.aikey';
@@ -1148,15 +1123,6 @@ const A={
   day:el=>{curDate=addDays(curDate,+el.dataset.n);render()},
   close:closeSheet,
   saveDS:()=>{const v=num($('#ds').value);if(v==null)delete S.steps[curDate];else if(v<0||v>200000)return toast('შეამოწმე რიცხვი');else S.steps[curDate]=Math.round(v);save();render();toast('ნაბიჯები შენახულია')},
-  pasteHealth:async()=>{
-    let txt=null;try{txt=await navigator.clipboard.readText()}catch(e){}
-    if(txt==null)txt=prompt('ჩასვი მალსახმობის მიერ დაკოპირებული ტექსტი');
-    if(txt==null)return;
-    const recs=parseImport(txt);
-    if(!recs.length)return toast('ბუფერში Health-ის მონაცემი ვერ ვიპოვე — ჯერ გაუშვი მალსახმობი');
-    if(applyImport(recs)){curDate=recs[recs.length-1].date;render()}
-  },
-  healthHelp:openHealthHelp,
   saveDW:()=>{const v=num($('#dw').value);if(v==null){delete S.weights[curDate]}else if(v<25||v>400)return toast('შეამოწმე წონა');else S.weights[curDate]=v;save();render();toast('წონა შენახულია')},
   addW:()=>{const d=$('#wd').value||today(),v=num($('#wv').value);if(v==null||v<25||v>400)return toast('შეიყვანე წონა');if(d>today())return toast('მომავალი თარიღი არ შეიძლება');S.weights[d]=v;save();render();toast('შენახულია')},
   delW:el=>{if(confirm('წავშალო ეს აწონვა?')){delete S.weights[el.dataset.d];save();render()}},
