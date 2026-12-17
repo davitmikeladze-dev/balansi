@@ -502,7 +502,7 @@ async function cloudPull(){
   if(!cs.exists)return 'none';
   if(S&&(S.ts||0)>(cs.data().ts||0))return 'local'; // this device has newer edits (made offline or before the store answered)
   let changed=JSON.stringify(cs.data())!==lastW.core;const s=JSON.parse(JSON.stringify(cs.data()));s.log={};s.burn={};
-  for(const x of ds.docs){const v=x.data();if(!v||!v.d)continue;const j=JSON.stringify(v);if(lastW['d/'+v.d]!==j)changed=true;lastW['d/'+v.d]=j;if(v.log)s.log[v.d]=v.log;if(v.burn)s.burn[v.d]=v.burn}
+  for(const x of ds.docs){const raw=x.data();if(!raw||!raw.d)continue;const j=JSON.stringify(raw),v=JSON.parse(j);if(lastW['d/'+v.d]!==j)changed=true;lastW['d/'+v.d]=j;if(v.log)s.log[v.d]=v.log;if(v.burn)s.burn[v.d]=v.burn}
   lastW.core=JSON.stringify(cs.data());
   if(changed){s.steps=s.steps||{};S=s;cache={};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   return changed?'changed':'same';
