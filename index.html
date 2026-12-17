@@ -481,7 +481,7 @@ const KEY='balansi.v1';
 let S=null; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(S&&!S.steps)S.steps={};
 let cache={};
-function save(){cache={};if(S&&S.profile){syncBurn(curDate);if(curDate!==today())syncBurn(today())}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()}
+function save(){cache={};if(S&&S.profile){syncBurn(curDate);if(curDate!==today())syncBurn(today())}if(S)S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{cloudSave()}catch(e){toast('შენახვის შეცდომა: '+(e&&e.message||e))}}
 /* ---------- claude.ai copy: Claude through the viewer's account, the diary in their private claude.ai db ----------
    core doc = everything except the per-day food log and burn; one doc per day for those, so no doc grows without end. */
 const CL=window.claude&&window.claude.use?window.claude:null;
@@ -500,6 +500,7 @@ async function cloudPull(){
   const [cs,ds]=await Promise.all([cloud.core.get(),cloud.days.get()]);
   if(cs.metadata&&cs.metadata.fromCache&&!cs.exists)return 'cache';
   if(!cs.exists)return 'none';
+  if(S&&(S.ts||0)>(cs.data().ts||0))return 'local'; // this device has newer edits (made offline or before the store answered)
   let changed=JSON.stringify(cs.data())!==lastW.core;const s=JSON.parse(JSON.stringify(cs.data()));s.log={};s.burn={};
   for(const x of ds.docs){const v=x.data();if(!v||!v.d)continue;const j=JSON.stringify(v);if(lastW['d/'+v.d]!==j)changed=true;lastW['d/'+v.d]=j;if(v.log)s.log[v.d]=v.log;if(v.burn)s.burn[v.d]=v.burn}
   lastW.core=JSON.stringify(cs.data());
@@ -516,7 +517,7 @@ async function cloudInit(){
     const base='data/users/'+id+'/lists/';cloud={core:db.doc(base+'core/state'),days:db.collection(base+'days')};
     const st=await cloudPull();
     if(st==='cache'){cloud=null;toast('claude.ai-სთან კავშირი ვერ დამყარდა — ჩანაწერები ჯერ მხოლოდ ამ მოწყობილობაზეა')}
-    else if(st==='none'&&S)cloudSave(); // first visit here with an existing local diary: upload it
+    else if((st==='none'||st==='local')&&S)cloudSave(); // first visit here, or newer edits on this device: upload them
     if(st==='changed')fillBurn();
     clearTimeout(timer);cloudWait=false;if(!SV&&!document.body.classList.contains('sh'))render();
   }catch(e){cloud=null;clearTimeout(timer);done()}
@@ -1428,12 +1429,14 @@ C.bcPhoto=async el=>{
 };
 function manual(k,v){const n=Math.max(0,r0(num(v)||0));S.targets[k]=n;const T=S.targets;T.k=T.p*4+T.f*9+T.c*4;save();render()}
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el,e)});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])try{const r=A[el.dataset.act](el,e);if(r&&r.catch)r.catch(showErr)}catch(x){showErr(x)}});
+function showErr(x){console.error(x);toast('შეცდომა: '+(x&&(x.message||x.code)||x))}
+addEventListener('unhandledrejection',e=>showErr(e.reason));
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&C[el.dataset.change])C[el.dataset.change](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"],[data-change="exm"],[data-change="bf"]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S)return;cache={};
-  if(cloud){try{await cloudPull()}catch(e){}}if(!SV&&!document.body.classList.contains('sh'))render()});
+  if(cloud){try{if(await cloudPull()==='local')cloudSave()}catch(e){}}if(!SV&&!document.body.classList.contains('sh'))render()});
 cloudInit();
 
 function fillBurn(){if(!S||!S.profile)return;let n=0;const re=(S.burnV|0)<3;for(let d=S.startDate;d<=today();d=addDays(d,1))if(re||!S.burn||!S.burn[d]){syncBurn(d);n++}S.burnV=3;if(n)save()}
