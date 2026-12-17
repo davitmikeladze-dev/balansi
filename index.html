@@ -128,11 +128,10 @@ ol.how b{font-weight:700}
 .cmp .ar{color:var(--mute)}
 .cmp b{font-weight:800}
 
-/* category chips */
-.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;padding:7px 12px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600;color:var(--mute)}
-.chips button.on{background:var(--acc);color:var(--acc-ink)}
+/* AI */
+.ai{display:block;width:100%;text-align:left;margin:10px 0 4px;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--acc);background:var(--acc2)}
+.ai b{color:var(--acc);font-weight:800}.ai small{display:block;color:var(--mute);margin-top:2px}
+textarea.inp{min-height:84px;resize:vertical;font:inherit;font-size:16px}
 /* survey */
 .sv{padding:14px 0 28px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px}
 .svtop{display:flex;align-items:center;gap:10px}
@@ -714,6 +713,11 @@ V.more=()=>{
   <section class="card list"><h3>ჩემი პროდუქტები და რეცეპტები</h3>
     ${S.foods.length?S.foods.map(f=>`<div class="li"><span>${esc(f.name)}<br><small class="mute">${f.recipe?'რეცეპტი · ულუფა '+r0(f.units[0].g)+' გ · '+r0(f.k*f.units[0].g/100)+' კკალ':'100 გ: '+r0(f.k)+' კკალ'}</small></span><button class="btn ghost" data-act="${f.recipe?'editRecipe':'editFood'}" data-id="${f.id}">შეცვლა</button></div>`).join(''):'<div class="empty">ჯერ არაფერი დაგიმატებია</div>'}
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="newFood">+ პროდუქტი</button><button class="btn ghost" data-act="newRecipe">+ რეცეპტი</button></div></section>
+  <section class="card form"><h3>AI შეფასება (Claude)</h3>
+    <p class="note" style="margin:0 0 10px">როცა საჭმელი ბაზაში არ არის, Claude-ი აღწერით („1 თეფში ხარჩო“) შეაფასებს კალორიას და მაკროებს. ამისთვის საჭიროა შენი Anthropic API გასაღები: <b>console.anthropic.com</b> → API Keys. გამოყენება ფასიანია და ბალანსი შენს Anthropic ანგარიშზე უნდა იყოს — ერთი შეფასება დაახლოებით 1–3 ცენტია.</p>
+    ${aiKey()?`<p class="note" style="margin:0 0 8px">✓ გასაღები შენახულია ამ მოწყობილობაზე.</p><button class="btn danger block" data-act="aiDel">გასაღების წაშლა</button>`
+      :`<label>API გასაღები<input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label><button class="btn primary block" data-act="aiSave">შენახვა</button>`}
+    <p class="note">გასაღები ინახება მხოლოდ ამ ტელეფონზე და ექსპორტში არ ხვდება. Claude-ს ეგზავნება მხოლოდ საჭმლის აღწერა.</p></section>
   <section class="card"><h3>Apple Health — ნაბიჯები და წონა</h3>
     <p class="note" style="margin:0 0 10px">ნაბიჯები და წონა შეგიძლია iPhone-ის Health-იდან გადმოიტანო „Shortcuts“ აპის მალსახმობით. ერთხელ აწყობ, მერე ორი შეხებაა.</p>
     <button class="btn ghost block" data-act="healthHelp">როგორ დავაყენო</button></section>
@@ -836,26 +840,38 @@ function showSheet(html){stopScan();$('#sheet').innerHTML=html;document.body.cla
 function closeSheet(){stopScan();document.body.classList.remove('sh')}
 const shHead=t=>`<div class="sh-h"><h2>${t}</h2><button class="x" data-act="close" aria-label="დახურვა">×</button></div>`;
 
-let pick={ctx:null,q:'',src:'all',cat:'K'};
-function openPicker(ctx){pick={ctx,q:'',cat:pick.cat||'K',src:ctx.type==='ing'?'all':(S.recents.length?'recent':'all')};
+let pick={ctx:null,q:'',src:'all'};
+function openPicker(ctx){pick={ctx,q:'',src:ctx.type==='ing'?'all':(S.recents.length?'recent':'all')};
   showSheet(`${shHead(ctx.type==='ing'?'ინგრედიენტი':MEALS[ctx.meal])}
   <input class="search" id="q" placeholder="ძებნა: ხინკალი, მაწონი…" data-input="q" autocomplete="off">
   <div class="seg" id="srcSeg"></div>
   <button class="btn ghost block" data-act="scan" style="margin-bottom:6px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>შტრიხკოდის სკანირება</button>
   ${ctx.type!=='ing'?`<div class="row" style="margin-bottom:6px"><button class="btn ghost" data-act="quick">სწრაფი ჩანაწერი</button><button class="btn ghost" data-act="newFood">+ ახალი პროდუქტი</button></div>`:''}
   <div id="plist"></div>`);refreshPick();}
+const foodRow=f=>{const u=f.recipe?f.units[0]:null;
+  return `<button class="fi" data-act="pickF" data-id="${f.id}">${esc(f.name)}<small>${u?`ულუფა (${r0(u.g)} გ): ${r0(f.k*u.g/100)} კკალ`:`100 გ: ${r0(f.k)} კკალ · ც ${r1(f.p)} · ცხ ${r1(f.f)} · ნ ${r1(f.c)}`}</small></button>`};
+function similarFoods(q,n=6){ // letter-trigram overlap, so typos and other word forms still match
+  const tri=x=>{x=' '+x.toLowerCase().replace(/[()\-,.]/g,' ').replace(/\s+/g,' ').trim()+' ';const t=new Set();for(let i=0;i<x.length-2;i++)t.add(x.slice(i,i+3));return t};
+  const qt=tri(q);if(qt.size<2)return [];
+  return allFoods().map(f=>{const ft=tri(f.name);let c=0;qt.forEach(x=>{if(ft.has(x))c++});return [c/(qt.size+ft.size-c),f]})
+    .filter(x=>x[0]>=0.12).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
+}
 function refreshPick(){
   $('#srcSeg').innerHTML=[['recent','ბოლო'],['all','ყველა'],['mine','ჩემი']].map(([v,l])=>`<button class="${pick.src===v?'on':''}" data-act="src" data-v="${v}">${l}</button>`).join('');
-  const q=pick.q.trim().toLowerCase();let arr;
-  if(q)arr=allFoods().filter(f=>f.name.toLowerCase().includes(q)||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q)));
+  const q=pick.q.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);let arr;
+  if(q)arr=allFoods().filter(f=>{const n=f.name.toLowerCase();return words.every(w=>n.includes(w))||(/^\d{4,}$/.test(q)&&f.barcode&&f.barcode.includes(q))});
   else if(pick.src==='recent')arr=S.recents.map(findFood).filter(Boolean);
   else if(pick.src==='mine')arr=S.foods.slice();
-  else arr=BUILTIN.filter(f=>f.cat===pick.cat);
+  else arr=allFoods();
   if(pick.ctx.type==='ing')arr=arr.filter(f=>!f.recipe);
-  const chips=!q&&pick.src==='all'?`<div class="chips">${CATS.map(([c,l])=>`<button class="${pick.cat===c?'on':''}" data-act="cat" data-v="${c}">${l}</button>`).join('')}</div>`:'';
-  $('#plist').innerHTML=chips+(arr.length?arr.slice(0,120).map(f=>{const u=f.recipe?f.units[0]:null;
-    return `<button class="fi" data-act="pickF" data-id="${f.id}">${esc(f.name)}<small>${u?`ულუფა (${r0(u.g)} გ): ${r0(f.k*u.g/100)} კკალ`:`100 გ: ${r0(f.k)} კკალ · ც ${r1(f.p)} · ცხ ${r1(f.f)} · ნ ${r1(f.c)}`}</small></button>`}).join('')
-    :`<div class="empty">${q?'ვერ მოიძებნა — დაამატე როგორც ახალი პროდუქტი':pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`);
+  let h=arr.slice(0,300).map(foodRow).join('');
+  if(q&&!arr.length){
+    const sim=similarFoods(q).filter(f=>pick.ctx.type!=='ing'||!f.recipe);
+    h=`<div class="empty" style="padding:14px 0 6px">„${esc(pick.q.trim())}“ ბაზაში ვერ ვიპოვე.</div>`+
+      (sim.length?`<h3 style="margin:8px 0 2px">იქნებ ეს?</h3>${sim.map(foodRow).join('')}`:'');
+  }else if(!arr.length)h=`<div class="empty">${pick.src==='recent'?'ბოლოს დამატებული პროდუქტები აქ გამოჩნდება':'ცარიელია'}</div>`;
+  if(q&&pick.ctx.type!=='ing')h+=`<button class="ai" data-act="aiOpen"><b>✦ AI-ით შეფასება</b><small>„${esc(pick.q.trim())}“ — Claude-ი აღწერით შეაფასებს კალორიას და მაკროებს${aiKey()?'':' (ჯერ ჩართე „მეტში“)'}</small></button>`;
+  $('#plist').innerHTML=h;
 }
 
 /* ---------- barcode ---------- */
@@ -1059,6 +1075,58 @@ function openHealthHelp(){
   <p class="note">Android-ზე ვებ-აპს Health Connect-თან წვდომა არ აქვს — იქ ნაბიჯები დღიურში ხელით შეიყვანე.</p>`);
 }
 
+/* ---------- AI estimate: Claude, called from the browser with the user's own API key ---------- */
+const AI_MODEL='claude-opus-5-5',AIKEY='balansi.aikey';
+const aiKey=()=>localStorage.getItem(AIKEY)||'';
+function loadSDK(){return window.Anthropic?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/anthropic.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const AI_SCHEMA={type:'object',additionalProperties:false,
+  required:['food_name','portion_grams','kcal','protein_g','fat_g','carbs_g','confidence','note'],
+  properties:{food_name:{type:'string'},portion_grams:{type:'number'},kcal:{type:'number'},protein_g:{type:'number'},
+    fat_g:{type:'number'},carbs_g:{type:'number'},confidence:{type:'string',enum:['low','medium','high']},note:{type:'string'}}};
+const AI_SYSTEM=`You estimate the nutrition of foods for a calorie-tracking app used in Georgia (the country).
+The user describes a food or meal, usually in Georgian, sometimes with an amount. Estimate the portion they describe: its weight in grams and its total calories, protein, fat and carbohydrates.
+If no amount is given, assume one typical single serving as eaten in Georgia. For Georgian dishes, assume typical Georgian home or restaurant recipes. Give one best estimate, not a range.
+Write food_name and note in Georgian. food_name is a short name for the food. note is one short sentence with the main assumption (portion size or recipe).
+confidence: high for simple foods with well-known values, medium for typical dishes, low when the description is vague or the recipe varies a lot.`;
+async function aiEstimate(desc){
+  await loadSDK();
+  const client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true});
+  const res=await client.beta.messages.create({
+    model:AI_MODEL,max_tokens:16000,
+    betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+    output_config:{effort:'low',format:{type:'json_schema',schema:AI_SCHEMA}},
+    system:AI_SYSTEM,messages:[{role:'user',content:desc}],
+  });
+  if(res.stop_reason==='refusal')throw {kind:'refusal'};
+  const txt=res.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+  let j=null;try{j=JSON.parse(txt)}catch(e){}
+  const ok=j&&typeof j.food_name==='string'&&j.portion_grams>0&&j.portion_grams<5000&&['kcal','protein_g','fat_g','carbs_g'].every(k=>isFinite(j[k])&&j[k]>=0)&&j.kcal<10000;
+  if(!ok)throw {kind:'bad'};
+  return j;
+}
+function aiErrText(e){
+  const A_=window.Anthropic;
+  if(e&&e.kind==='refusal')return 'Claude-მა ამ აღწერაზე პასუხი არ გასცა. სცადე სხვაგვარად აღწერა.';
+  if(e&&e.kind==='bad')return 'პასუხი ვერ წავიკითხე. სცადე თავიდან ან უფრო ზუსტად აღწერე.';
+  if(A_&&e instanceof A_.AuthenticationError)return 'API გასაღები არასწორია ან გაუქმებულია. შეამოწმე „მეტი“ → AI შეფასება.';
+  if(A_&&e instanceof A_.PermissionDeniedError)return 'ამ გასაღებს ამ მოდელზე წვდომა არ აქვს.';
+  if(A_&&e instanceof A_.RateLimitError)return 'მოთხოვნების ლიმიტი ამოიწურა. ცოტა ხანში სცადე.';
+  if(A_&&e instanceof A_.APIConnectionError)return 'ინტერნეტთან კავშირი ვერ დამყარდა.';
+  if(A_&&e instanceof A_.APIError){if(e.status===402)return 'Anthropic-ის ანგარიშზე თანხა არ არის (Billing).';if(e.status>=500)return 'Anthropic-ის სერვისი დროებით მიუწვდომელია. სცადე მოგვიანებით.';return 'შეცდომა ('+e.status+'). სცადე თავიდან.'}
+  return 'შეფასება ვერ მოხერხდა. სცადე თავიდან.';
+}
+let aiCtx=null;
+function openAi(desc,ctx,err){
+  aiCtx=ctx;
+  if(!aiKey()){showSheet(`${shHead('AI შეფასება')}<p class="note" style="margin-top:0">AI შეფასებისთვის საჭიროა შენი Anthropic API გასაღები. ჩართე „მეტი“ → „AI შეფასება (Claude)“.</p>
+    <button class="btn primary block" data-act="aiSetup">პარამეტრებზე გადასვლა</button>`);return}
+  showSheet(`${shHead('AI შეფასება')}<div class="form">
+    ${err?`<p class="msg" style="background:var(--soft);color:var(--warn)">${esc(err)}</p>`:''}
+    <label>რა შეჭამე და რამდენი?<textarea class="inp" id="aid" placeholder="მაგ. 2 ნაჭერი ნაპოლეონი; 1 თეფში ხარჩო; ბურგერი კარტოფილით">${esc(desc||'')}</textarea></label>
+    <p class="note" style="margin:-4px 0 10px">რაც უფრო ზუსტად აღწერ (რაოდენობა, როგორ იყო მომზადებული), მით უკეთესია შეფასება. აღწერა გაიგზავნება Anthropic-ში.</p>
+    <button class="btn primary block" data-act="aiGo" id="aig">შეფასება</button></div>`);
+}
+
 /* ---------- actions ---------- */
 const A={
   svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
@@ -1114,7 +1182,21 @@ const A={
     save();closeSheet();render();
   },
   scan:()=>openScanner(pick.ctx),
-  cat:el=>{pick.cat=el.dataset.v;refreshPick();const c=$('.chips .on');if(c)c.scrollIntoView({inline:'center',block:'nearest'})},
+  aiOpen:()=>openAi(pick.q.trim(),pick.ctx),
+  aiSetup:()=>{closeSheet();tab='more';render();setTimeout(()=>{const k=$('#aikey');if(k){k.scrollIntoView({block:'center'});k.focus()}},50)},
+  aiGo:async()=>{
+    const desc=$('#aid').value.trim();if(desc.length<2)return toast('აღწერე, რა შეჭამე');
+    const btn=$('#aig');btn.disabled=true;btn.textContent='ვაფასებ…';const token=$('#sheet').firstElementChild;
+    let j=null,err=null;try{j=await aiEstimate(desc)}catch(e){err=aiErrText(e)}
+    if(!document.body.classList.contains('sh')||$('#sheet').firstElementChild!==token)return;
+    if(err)return openAi(desc,aiCtx,err);
+    const g=j.portion_grams,per=v=>r1(v/g*100);
+    const conf={low:'დაბალი',medium:'საშუალო',high:'მაღალი'}[j.confidence]||'';
+    openFoodForm(null,aiCtx,{name:j.food_name,k:per(j.kcal),p:per(j.protein_g),f:per(j.fat_g),c:per(j.carbs_g),units:[{n:'ულუფა',g:r0(g)}]},
+      `AI-ის შეფასება (სიზუსტე: ${conf}). ${esc(j.note)} ულუფა ≈ ${r0(g)} გ, ${r0(j.kcal)} კკალ · ც ${r0(j.protein_g)} · ცხ ${r0(j.fat_g)} · ნ ${r0(j.carbs_g)}. ქვემოთ — 100 გრამზე. შეამოწმე და შეინახე.`);
+  },
+  aiSave:()=>{const v=$('#aikey').value.trim();if(!/^sk-ant-/.test(v))return toast('გასაღები იწყება „sk-ant-“-ით');localStorage.setItem(AIKEY,v);render();toast('გასაღები შენახულია')},
+  aiDel:()=>{if(confirm('წავშალო API გასაღები ამ მოწყობილობიდან?')){localStorage.removeItem(AIKEY);render()}},
   bcGo:()=>{const code=$('#bc').value.replace(/\D/g,'');if(code.length<6)return toast('შეიყვანე შტრიხკოდი');const ctx=scan?scan.ctx:pick.ctx;stopScan();lookup(code,ctx)},
   newFood:()=>openFoodForm(null,document.body.classList.contains('sh')&&pick.ctx&&pick.ctx.type==='entry'?pick.ctx:null),
   editFood:el=>openFoodForm(findFood(el.dataset.id),null),
