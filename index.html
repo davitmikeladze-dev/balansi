@@ -245,6 +245,41 @@ h2{font-family:var(--serif);font-weight:600}
 .toast{background:var(--pri);color:var(--pri-ink)}
 .msg{background:var(--acc2)}
 .bk{background:var(--ink)}input[type=checkbox]{accent-color:var(--ink)}
+
+/* ---- motion & touch polish ---- */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+html{-webkit-text-size-adjust:100%}
+button,.dl,.tabs{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+/* press feedback: every pressable answers the finger */
+.btn,.plus,.mplus,.datebar .nav,.svtop .nav,.sh-h .x,.ch,.ai,.banner,.seg button,.list .x,.ringb{transition:transform .16s var(--ease-out),background-color .16s ease,border-color .16s ease}
+.btn:active,.plus:active,.mplus:active,.datebar .nav:active,.svtop .nav:active,.sh-h .x:active,.seg button:active,.list .x:active{transform:scale(.96)}
+.ch:active,.ai:active,.banner:active,.ringb:active{transform:scale(.985)}
+.tabs button svg{transition:transform .16s var(--ease-out)}.tabs button:active svg{transform:scale(.9)}
+/* full-width rows: a tint instead of a scale, so text does not wobble */
+.entry,.fi,.add,.mt,.bh button{transition:background-color .2s ease}
+.entry:active,.fi:active,.add:active,.mt:not(:disabled):active,.bh button:active{background-color:var(--soft)}
+.entry,.fi{border-radius:10px}
+/* numbers do not jiggle when they change */
+.ring .big,.kpi b,.tg b,.prev b,.burnhead b,.bparts b,.mk,.mb .t,.bd b,.dl{font-variant-numeric:tabular-nums}
+/* sheet: iOS-like curve; exit faster than enter; follows the finger when dragged */
+#sheet{max-height:88dvh;transition:transform .22s var(--ease-drawer),visibility 0s .22s}
+body.sh #sheet{transition:transform .4s var(--ease-drawer)}
+#sheet.drag{transition:none!important}
+#sheet::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 10px}
+#shade{transition:opacity .22s ease}body.sh #shade{transition:opacity .4s ease}
+/* toast rises from where it lives */
+.toast{transform:translate(-50%,8px) scale(.96);transition:opacity .2s ease,transform .3s var(--ease-out);white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+.toast.on{transform:translate(-50%,0)}
+/* confirm dialog: centered, so it scales from center */
+.ask{transition:opacity .2s ease}
+.askb{transition:transform .25s var(--ease-out),opacity .2s ease}
+.amenu{transition:opacity .18s ease,transform .2s var(--ease-out);transform-origin:top right}
+@starting-style{.ask{opacity:0}.askb{transform:scale(.95);opacity:0}.amenu{opacity:0;transform:translateY(-4px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-property:opacity,background-color,border-color,color!important}
+  .toast,.toast.on{transform:translateX(-50%)}
+  .btn:active,.plus:active,.mplus:active,.ch:active,.ai:active,.banner:active{transform:none}
+}
 </style>
 </head>
 <body>
@@ -1514,6 +1549,17 @@ function showErr(x){console.error(x);toast('შეცდომა: '+(x&&(x.mess
 addEventListener('unhandledrejection',e=>showErr(e.reason));
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(el&&I[el.dataset.input])I[el.dataset.input](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(el&&C[el.dataset.change])C[el.dataset.change](el)});
+/* swipe the sheet down to close: follows the finger 1:1, a quick flick is enough */
+(()=>{const sh=$('#sheet'),sd=$('#shade');let y0=0,t0=0,dy=0,on=false,armed=false;
+  sh.addEventListener('touchstart',e=>{if(e.touches.length>1||sh.scrollTop>0||e.target.closest('input,textarea,select,video,.scan')){armed=false;return}
+    armed=true;on=false;y0=e.touches[0].clientY;t0=performance.now();dy=0},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(!armed||e.touches.length>1)return;const d=e.touches[0].clientY-y0;
+    if(!on){if(d<=4||sh.scrollTop>0){if(d<-4)armed=false;return}on=true;sh.classList.add('drag');sd.style.transition='none'}
+    e.preventDefault();dy=Math.max(0,d);sh.style.transform=`translateY(${dy}px)`;sd.style.opacity=String(Math.max(0,1-dy/(sh.offsetHeight||1)))},{passive:false});
+  const end=()=>{if(!on){armed=false;return}on=armed=false;const v=dy/Math.max(1,performance.now()-t0);
+    sh.classList.remove('drag');sd.style.transition='';sd.style.opacity='';sh.style.transform='';
+    if(dy>sh.offsetHeight*.3||v>.11)closeSheet()};
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)})();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-change="steps"],[data-change="exm"],[data-change="bf"]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S)return;cache={};
   if(cloud){try{if(await cloudPull()==='local')cloudSave()}catch(e){}}if(!SV&&!document.body.classList.contains('sh'))render()});
