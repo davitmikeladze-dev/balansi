@@ -209,6 +209,11 @@ h2{font-family:var(--serif);font-weight:600}
 .card{border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .card{border-color:rgba(20,16,10,.05)}}
 :root[data-theme=light] .card{border-color:rgba(20,16,10,.05)}
+
+:root:root[data-ui=light]{--bg:#f2ece1;--card:#faf6ef;--ink:#1a1713;--mute:#8a8073;--line:#e3d9c8;--soft:#ece4d6;--acc:#a8854f;--acc-t:#7f6438;--acc-ink:#fff;--acc2:#efe4d0;--pri:#1a1713;--pri-ink:#faf6ef;--p:#b4593f;--f:#b38f45;--c:#4f6b8a;--warn:#a8432e;--shadow:0 1px 2px rgba(30,24,14,.04),0 10px 30px rgba(30,24,14,.06);--glass:rgba(250,246,239,.88);color-scheme:light}
+:root:root[data-ui=dark]{--bg:#0c0c0d;--card:#161618;--ink:#f3f0ea;--mute:#8f8b85;--line:#27272b;--soft:#1f1f22;--acc:#c9a86a;--acc-t:#d6ba82;--acc-ink:#0c0c0d;--acc2:#221e17;--pri:#f3f0ea;--pri-ink:#0c0c0d;--p:#d98a70;--f:#d4b46a;--c:#8eaad0;--warn:#e88b76;--shadow:none;--glass:rgba(22,22,24,.82);color-scheme:dark}
+:root:root[data-ui=light] .card{border-color:rgba(20,16,10,.05)}
+:root:root[data-ui=dark] .card{border-color:var(--line)}
 .btn{border-radius:14px;font-weight:600}
 .btn.primary,.banner,.plus{background:var(--pri);color:var(--pri-ink)}
 .btn.ghost{background:var(--soft)}
@@ -934,7 +939,9 @@ V.plan=()=>{
 V.more=()=>{
   const p=S.profile;
   const q=p.survey;
-  return `<section class="card"><h3>პროფილი</h3>
+  const um=uiMode();
+  return `<section class="card"><h3>გაფორმება</h3><div class="seg">${[['auto','ავტომატური'],['light','ნათელი'],['dark','მუქი']].map(([k,l])=>`<button class="${um===k?'on':''}" data-act="uiSet" data-m="${k}">${l}</button>`).join('')}</div><p class="mute" style="font-size:12px;margin:4px 0 0">ავტომატური — ტელეფონის პარამეტრის მიხედვით</p></section>
+  <section class="card"><h3>პროფილი</h3>
     <div class="bd"><span class="mute">სქესი, ასაკი</span><b>${p.sex==='m'?'მამრ.':'მდედრ.'}, ${p.age}</b>
     <span class="mute">სიმაღლე</span><b>${p.height} სმ</b>
     ${q?`<span class="mute">დღის ტიპი</span><b>${JOB[q.job][1]}</b>
@@ -958,7 +965,11 @@ V.more=()=>{
     <p class="note" style="margin:0">ბალანსი ყოველდღე ადარებს, რამდენს ჭამ და როგორ იცვლება შენი წონა. თუ 3 კვირის განმავლობაში დღეში საშუალოდ 2200 კკალს ჭამ და წონა არ იცვლება, ესე იგი დაახლოებით ამდენს წვავ. ამ შეფასებით აპი კვირაში ერთხელ გთავაზობს ახალ მიზანს. რაც უფრო ზუსტად ჩაწერ კვებას და ხშირად აიწონები, მით უკეთესია შედეგი. შეფუთულ პროდუქტს შტრიხკოდით მოძებნი: აპი ჯერ შენს შენახულ პროდუქტებში ეძებს, მერე Open Food Facts-ის ღია ბაზაში. თუ ვერ იპოვა, ერთხელ შეიყვან ეტიკეტიდან და მერე უკვე თვითონ იცნობს. ყოველდღიური წონის რყევა (წყალი, მარილი) ტრენდზე თითქმის არ მოქმედებს.</p></section>`;
 };
 
+function uiMode(){let m=S&&S.ui;if(!m)try{m=localStorage.getItem('balansi.theme')}catch(e){}return m==='light'||m==='dark'?m:'auto'}
+function applyUI(){const m=uiMode(),r=document.documentElement;if(m==='auto')delete r.dataset.ui;else r.dataset.ui=m;
+  document.querySelectorAll('meta[name=theme-color]').forEach(x=>{if(m==='auto'){x.content=x.media.includes('dark')?'#0c0c0d':'#f2ece1'}else x.content=m==='dark'?'#0c0c0d':'#f2ece1'})}
 function render(){
+  applyUI();
   if(SV)return renderSurvey();
   if(!S&&cloudWait){$('#app').innerHTML='<p class="empty" style="padding:40vh 0 0;text-align:center">იტვირთება…</p>';return}
   if(!S)return startSurvey(false);
@@ -1368,6 +1379,7 @@ const A={
   svPick:el=>{const k=el.dataset.k,v=el.dataset.v;SV.a[k]=['freq','mins','rate'].includes(k)?+v:v;
     const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
   svNext:()=>{const e=svCheck();if(e)return toast(e);if(SV_STEPS[SV.i]==='result')return svFinish();SV.i++;renderSurvey();scrollTo(0,0)},
+  uiSet:e=>{const m=e.dataset.m;try{localStorage.setItem('balansi.theme',m)}catch(x){}if(S){S.ui=m==='auto'?'':m;save()}render()},
   svBack:()=>{SV.i--;renderSurvey();scrollTo(0,0)},
   svCancel:()=>{SV=null;render()},
   svStart:()=>startSurvey(true),
