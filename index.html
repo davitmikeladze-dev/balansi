@@ -93,6 +93,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 .bh{font-size:13px}.bh .hd,.bh button{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.1fr;gap:4px;width:100%;padding:7px 4px;text-align:right;font:inherit;color:var(--ink);border-bottom:1px solid var(--line)}
 .bh .hd{color:var(--mute);font-size:11.5px}.bh span:first-child{text-align:left}.bh button.on{background:var(--acc2);border-radius:8px}
 .ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:60;padding:16px}.askb{background:var(--card);border-radius:16px;padding:18px;max-width:360px;width:100%}.askb p{margin:0 0 14px}.askb .row>*{flex:1}
+.adj{margin:4px 0 12px}.adj .seg{margin:4px 0 0}.adj .seg button{flex:1;font-size:13px;padding:8px 0}
 .srows{margin:2px 0 10px}.srows .wrow{padding:4px 0}.srows .wrow>span:first-child{width:72px;flex:none}.wrow .sok{width:18px;flex:none;text-align:center;color:var(--acc);font-weight:700}
 .hl{display:flex;align-items:center;gap:6px;margin:2px 14px 6px;color:var(--p);font-weight:700;font-size:13px;padding:6px 0}
 .steps-tpl{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;word-break:break-all;user-select:all}
@@ -674,13 +675,13 @@ function bfOn(d){const m=S.bfs||{},k=Object.keys(m).filter(x=>x<=d).sort();retur
 function burnCalc(d){
   const p=S.profile,q=p.survey||{},w=weightOn(d),B=bfOn(d),bf=B&&B.v;
   // with body fat known, BMR comes from fat-free mass (Katch-McArdle); Mifflin-St Jeor is kept for comparison
-  const mif=mifflin(p,w),ffm=bf?w*(1-bf/100):null,kat=ffm!=null?370+21.6*ffm:null,bmr=kat!=null?kat:mif;
+  const mif=mifflin(p,w),ffm=bf?w*(1-bf/100):null,kat=ffm!=null?370+21.6*ffm:null,bmr0=kat!=null?kat:mif,adj=S.bmrAdj||0,bmr=bmr0*(1+adj/100);
   const jf=NEAT_K[q.job]??NEAT_K.desk,neat=bmr*jf;
   const steps=S.steps[d]??0,km=steps*p.height*STRIDE_PER_CM/100/1000,walk=km*w*STEP_KCAL_KG_KM;
   const exm=(S.ex&&S.ex[d])||0,met=(TTYPE[q.ttype]||TTYPE.mixed)[0],ex=exm*(met-1)*3.5*w/200;
   const ate=dayCounts(d)?dayTotals(d).k:null,tef=ate!=null?ate*TEF_PCT:bmr*TEF_PCT;
   const total=bmr+neat+walk+ex+tef;
-  return {w:r1(w),bf:bf||null,ffm:ffm!=null?r1(ffm):null,mif:r0(mif),kat:kat!=null?r0(kat):null,bmr:r0(bmr),jf,neat:r0(neat),steps,km:r1(km),walk:r0(walk),exm,met,ex:r0(ex),ate:ate!=null?r0(ate):null,tef:r0(tef),total:r0(total)};
+  return {w:r1(w),bf:bf||null,ffm:ffm!=null?r1(ffm):null,mif:r0(mif),kat:kat!=null?r0(kat):null,bmr0:r0(bmr0),adj,bmr:r0(bmr),jf,neat:r0(neat),steps,km:r1(km),walk:r0(walk),exm,met,ex:r0(ex),ate:ate!=null?r0(ate):null,tef:r0(tef),total:r0(total)};
 }
 function syncBurn(d){if(!S||!S.profile||d>today()||d<S.startDate)return;(S.burn||(S.burn={}))[d]=burnCalc(d)}
 function burnOf(d){return (S.burn&&S.burn[d])||burnCalc(d)}
@@ -691,6 +692,16 @@ function saveEx(d,raw){const t=String(raw||'').trim();S.ex=S.ex||{};
   if(!t){if(S.ex[d]==null)return;delete S.ex[d];save();render();return toast('ვარჯიში წაიშალა')}
   const v=parseInt(t.replace(/\D/g,''),10);if(!(v>=0&&v<=600))return toast('შეამოწმე წუთები');
   if(S.ex[d]===v)return;S.ex[d]=v;save();render();toast(`ვარჯიში: ${v} წთ — შენახულია`)}
+/* BMR correction: equations miss individuals by ±10–15%; the suggestion backs BMR out of the adaptive TDEE
+   (intake vs weight trend) over the last 14 days: BMR = (TDEE − walking − training − TEF) / (1 + NEAT share) */
+function bmrSuggest(){if(!dataQuality().ok)return null;const ES=expSeries(),p=S.profile,q=p.survey||{},k=NEAT_K[q.job]??NEAT_K.desk;let si=0,sb=0,n=0;
+  for(const d of dayRange(addDays(today(),-14),addDays(today(),-1))){if(d<S.startDate||ES[d]==null)continue;const b=burnCalc(d);si+=(ES[d]-b.walk-b.ex-b.tef)/(1+k);sb+=b.bmr0;n++}
+  if(n<7||!sb)return null;const v=Math.round((si/sb-1)*100);return Math.max(-30,Math.min(20,v))}
+function adjRow(){const a=S.bmrAdj||0,sg=bmrSuggest(),opts=[-20,-15,-10,-5,0,5];
+  return `<div class="adj"><span class="mute">BMR შესწორება</span><div class="seg">${opts.map(v=>`<button class="${a===v?'on':''}" data-act="bmrAdj" data-v="${v}">${v>0?'+':''}${v}%</button>`).join('')}</div>
+  ${sg!=null?`<button class="btn ghost block" data-act="bmrAdj" data-v="${sg}" style="margin-top:6px">შენი ჭამისა და წონის მიხედვით: ${sg>0?'+':''}${sg}% — გამოყენება</button>`
+    :'<p class="note" style="margin:4px 0 0">როცა 3 კვირის ჭამა და აწონვები დაგროვდება, აქ შენზე მორგებულ შესწორებასაც გირჩევ.</p>'}
+  ${a&&!opts.includes(a)?`<p class="note" style="margin:4px 0 0">ახლა: ${a>0?'+':''}${a}%</p>`:''}</div>`}
 function bfRow(d){const B=bfOn(d),own=S.bfs&&S.bfs[d]!=null;
   return `<div class="wrow"><span>ცხიმი, %</span><input class="inp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${B?B.v+' (ბოლო'+(B.d?', '+fmtDate(B.d):', გამოკითხვა')+')':'მაგ. 22'}" data-change="bf" data-d="${d}" value="${own?S.bfs[d]:''}">
     <span class="sok" aria-hidden="true">${own?'✓':''}</span></div>
@@ -738,8 +749,9 @@ V.burn=()=>{
     <p class="note">ვარჯიშის ტიპი გამოკითხვიდან: ${(TTYPE[q.ttype]||TTYPE.mixed)[1]} (MET ${b.met}).</p></section>
   <section class="card formula"><h3>ფორმულა</h3>
     <p><b>BMR</b> — ხარჯი მოსვენებულ მდგომარეობაში, ცხიმისგან თავისუფალი მასიდან (FFM).<br>${b.ffm!=null
-      ?`FFM = ${b.w} კგ × (1 − ${b.bf}%) = ${b.ffm} კგ<br>Katch-McArdle: 370 + 21.6 × ${b.ffm} = <b>${fmt(b.kat)}</b><br><span class="mute">შედარებისთვის, Mifflin-St Jeor მხოლოდ წონით: ${fmt(b.mif)}</span>`
-      :`ცხიმის % არ არის მითითებული, ამიტომ ჯერ Mifflin-St Jeor: 10×${b.w} + 6.25×${p.height} − 5×${p.age} ${p.sex==='m'?'+ 5':'− 161'} = <b>${fmt(b.mif)}</b>`}</p>
+      ?`FFM = ${b.w} კგ × (1 − ${b.bf}%) = ${b.ffm} კგ<br>Katch-McArdle: 370 + 21.6 × ${b.ffm} = ${b.adj?fmt(b.kat):`<b>${fmt(b.kat)}</b>`}<br><span class="mute">შედარებისთვის, Mifflin-St Jeor მხოლოდ წონით: ${fmt(b.mif)}</span>`
+      :`ცხიმის % არ არის მითითებული, ამიტომ ჯერ Mifflin-St Jeor: 10×${b.w} + 6.25×${p.height} − 5×${p.age} ${p.sex==='m'?'+ 5':'− 161'} = ${b.adj?fmt(b.mif):`<b>${fmt(b.mif)}</b>`}`}${b.adj?`<br>შესწორება ${b.adj>0?'+':''}${b.adj}%: ${fmt(b.bmr0)} × ${r1(1+b.adj/100*1)} → <b>${fmt(b.bmr)}</b>`:''}</p>
+    ${adjRow()}
     <div class="srows">${bfRow(d)}</div>
     <p><b>NEAT</b> — დგომა, წვრილმანი მოძრაობა, საოჯახო საქმე. სიარული აქ არ შედის, ის ნაბიჯებიდან ითვლება (სამუშაო: ${(JOB[q.job]||JOB.desk)[1].toLowerCase()}).<br>BMR × ${b.jf} = <b>${fmt(b.neat)}</b></p>
     <p><b>სიარული</b> — ნაბიჯებიდან.<br>${fmt(b.steps)} ნაბიჯი × ${r0(p.height*STRIDE_PER_CM)} სმ = ${b.km} კმ; ${b.km} × ${b.w} კგ × ${STEP_KCAL_KG_KM} = <b>${fmt(b.walk)}</b></p>
@@ -1294,6 +1306,7 @@ function openAi(desc,ctx,err,keepImg){
 
 /* ---------- actions ---------- */
 const A={
+  bmrAdj:el=>{S.bmrAdj=+el.dataset.v;for(let x=S.startDate;x<=today();x=addDays(x,1))syncBurn(x);save();render();toast(`BMR შესწორება: ${S.bmrAdj>0?'+':''}${S.bmrAdj}% — ყველა დღე გადაითვალა`)},
   tape:el=>openTape(el.dataset.d),
   tapeSave:el=>saveTape(el.dataset.d),
   burnDay:el=>{curDate=el.dataset.d;render();scrollTo(0,0)},
