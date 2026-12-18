@@ -782,7 +782,7 @@ V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
   return `${datebar(d)}
   ${checkinDue()?`<button class="banner" data-act="tab" data-t="plan">კვირის განახლება მზადაა — ნახე ახალი გეგმა →</button>`:''}
-  <section class="card sum">${d>today()?ring(t.k,T.k):`<button class="ringb" data-act="tab" data-t="burn" aria-label="დღის ხარჯი — ხარჯვის გვერდი">${ring(t.k,T.k,burnOf(d).total)}</button>`}<div class="macros">
+  <section class="card sum">${ring(t.k,T.k)}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
   <section class="card meals">${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i),k=es.reduce((a,e)=>a+e.k,0),open=openMeals.has(i)&&es.length;
