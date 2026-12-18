@@ -12,22 +12,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ბალანსი">
-<meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@500;600&display=swap">
 <style>
 :root{
-  --bg:#f6f1e7;--card:#fffdf8;--ink:#1d2422;--mute:#6b726e;--line:#e6dece;--soft:#efe8da;
-  --acc:#2f6f5e;--acc-ink:#fff;--acc2:#e3eee9;
-  --p:#c2553b;--f:#c98d1c;--c:#3f6fae;--warn:#b3412e;
+  --bg:#faf9f6;--card:#ffffff;--ink:#141414;--mute:#86827b;--line:#ece9e3;--soft:#f3f1ec;
+  --acc:#a8854f;--acc-t:#7f6438;--acc-ink:#fff;--acc2:#f6f0e5;--pri:#141414;--pri-ink:#faf9f6;
+  --p:#b4593f;--f:#b38f45;--c:#4f6b8a;--warn:#a8432e;
+  --shadow:0 1px 2px rgba(30,24,14,.04),0 10px 30px rgba(30,24,14,.06);--glass:rgba(255,255,255,.86);
   --font:"Noto Sans Georgian","Segoe UI",system-ui,sans-serif;
+  --serif:"Noto Serif Georgian","Noto Sans Georgian",Georgia,serif;
   color-scheme:light dark;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#121614;--card:#1b211e;--ink:#eef0ea;--mute:#9aa39e;--line:#2b332f;--soft:#232a26;
-  --acc:#5bb49a;--acc-ink:#0f1a16;--acc2:#1f2f29;
-  --p:#e07a5f;--f:#e6b450;--c:#78a3e0;--warn:#ef8a74;
-}}
+:root[data-theme=light]{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0c0d;--card:#161618;--ink:#f3f0ea;--mute:#8f8b85;--line:#27272b;--soft:#1f1f22;
+  --acc:#c9a86a;--acc-t:#d6ba82;--acc-ink:#0c0c0d;--acc2:#221e17;--pri:#f3f0ea;--pri-ink:#0c0c0d;
+  --p:#d98a70;--f:#d4b46a;--c:#8eaad0;--warn:#e88b76;--shadow:none;--glass:rgba(22,22,24,.82);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c0c0d;--card:#161618;--ink:#f3f0ea;--mute:#8f8b85;--line:#27272b;--soft:#1f1f22;
+  --acc:#c9a86a;--acc-t:#d6ba82;--acc-ink:#0c0c0d;--acc2:#221e17;--pri:#f3f0ea;--pri-ink:#0c0c0d;
+  --p:#d98a70;--f:#d4b46a;--c:#8eaad0;--warn:#e88b76;--shadow:none;--glass:rgba(22,22,24,.82);color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);
@@ -196,6 +200,46 @@ body.sh #sheet{transform:none;visibility:visible;transition:transform .22s ease}
 .onb p{margin:6px 0 18px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+/* ---- refined look: serif display, hairlines, soft depth, ink buttons, bronze accent ---- */
+body{font-size:15px;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+h1{font-family:var(--serif);font-weight:600;font-size:30px;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:600}
+.card>h3,.formula h3{font-family:var(--serif);font-weight:600;font-size:17px}
+.top{padding:22px 4px 14px;align-items:baseline}.top .mute{font-family:var(--serif);font-size:14px;color:var(--acc-t)}
+.card{border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .card{border-color:rgba(20,16,10,.05)}}
+:root[data-theme=light] .card{border-color:rgba(20,16,10,.05)}
+.btn{border-radius:14px;font-weight:600}
+.btn.primary,.banner,.plus{background:var(--pri);color:var(--pri-ink)}
+.btn.ghost{background:var(--soft)}
+.datebar .nav,.dl{border-radius:14px;background:var(--card);box-shadow:var(--shadow);border-color:var(--line)}
+.dl{font-family:var(--serif);font-weight:600;font-size:16px}
+.ring .big{font-family:var(--serif);font-weight:600;font-size:28px}
+.track{height:6px;border-radius:4px}.track i{border-radius:4px}
+.mb .t{font-size:13px;color:var(--mute)}.mb .t b{color:var(--ink);font-weight:600}
+.meals{padding:4px 18px}.mn{font-family:var(--serif);font-weight:600;font-size:16px}
+.mplus{border-radius:50%;background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:300}
+.mplus:active{background:var(--soft)}
+.kpi,.tg div,.prev div{background:var(--soft);border-radius:16px}
+.kpi b,.tg b,.prev b,.burnhead b{font-family:var(--serif);font-weight:600}
+.seg{border-radius:14px}.seg button{border-radius:11px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tabs{background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(18px);backdrop-filter:saturate(1.4) blur(18px);border-top:1px solid var(--line)}
+.tabs button{position:relative;font-size:11px;letter-spacing:.01em}
+.tabs button.on{color:var(--ink)}
+.tabs button.on::after{content:"";position:absolute;bottom:-3px;width:4px;height:4px;border-radius:50%;background:var(--acc)}
+.tabs svg{stroke-width:1.5}
+.entry b,.fi{font-weight:500}.entry b{font-variant-numeric:tabular-nums}
+.ch{border-radius:16px}.ch.on{border-color:var(--acc);background:var(--acc2)}
+.add,.neg,.wrow .sok,.ai b{color:var(--acc-t)}
+.ai{border-color:var(--acc);border-style:solid;border-width:1px;background:var(--acc2)}
+#sheet{border-radius:26px 26px 0 0}
+.sh-h h2{font-size:20px}
+.sh-h .x{border-radius:50%}
+.search,.inp,.form label>input,.form label>select{border-radius:14px}
+.toast{background:var(--pri);color:var(--pri-ink)}
+.msg{background:var(--acc2)}
+.bk{background:var(--ink)}input[type=checkbox]{accent-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -744,7 +788,7 @@ const fmt=n=>Math.round(n).toLocaleString('ka-GE');
 V.burn=()=>{
   const d=curDate;if(d>today())return `${datebar(d)}<section class="card"><p class="note">მომავალი დღის ხარჯი ჯერ არ ითვლება.</p></section>`;
   const b=burnOf(d),p=S.profile,q=p.survey||{},E=expSeries()[d],y=addDays(d,-1);
-  const parts=[['bmr','BMR','var(--acc)'],['neat','NEAT','var(--c)'],['walk','სიარული','var(--f)'],['ex','ვარჯიში','var(--p)'],['tef','TEF','#9a948a']];
+  const parts=[['bmr','BMR','var(--ink)'],['neat','NEAT','var(--c)'],['walk','სიარული','var(--f)'],['ex','ვარჯიში','var(--p)'],['tef','TEF','#9a948a']];
   const bal=b.ate!=null?b.ate-b.total:null;
   return `${datebar(d)}
   <section class="card"><div class="burnhead"><div><span class="mute">დღის ხარჯი</span><b>${fmt(b.total)}</b><span class="mute">კკალ</span></div>
