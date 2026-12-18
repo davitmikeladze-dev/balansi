@@ -100,7 +100,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
 ol.how{padding-left:20px;margin:6px 0 10px;font-size:14px}ol.how li{margin-bottom:8px}
 ol.how b{font-weight:700}
 .wrow .inp{margin:0;flex:1}
-.meal{padding:12px 14px 6px}
+.meals{padding:4px 14px}.mg+.mg{border-top:1px solid var(--line)}
+.mrow{display:flex;align-items:center;gap:8px}.mt{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;text-align:left;font:inherit;color:var(--ink)}
+.mt:disabled{opacity:1;cursor:default}.mn{flex:1;font-weight:700}.mn small{display:inline-block;margin-left:8px;min-width:20px;padding:1px 6px;border-radius:10px;background:var(--soft);color:var(--mute);font-size:12px;font-weight:600;text-align:center}
+.mk{color:var(--mute);font-size:14px}.chev{width:12px;font-style:normal;color:var(--mute);transition:transform .15s}.mg.open .chev{transform:rotate(90deg)}
+.mplus{flex:none;width:40px;height:40px;border-radius:12px;background:var(--acc2);color:var(--acc);font-size:24px;line-height:1}
+.mg .entry{padding-left:8px}.mg.open{padding-bottom:6px}
 .mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
 .entry{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .entry .en{flex:1;display:flex;flex-direction:column}
@@ -636,6 +641,7 @@ const fmtAmt=e=>e.unit==='გ'?`${r0(e.amt)} გ`:`${r1(e.amt)} ${e.unit}`;
 const nutr=(f,g)=>({k:f.k*g/100,p:f.p*g/100,f:f.f*g/100,c:f.c*g/100});
 
 /* ---------- views ---------- */
+const openMeals=new Set(); // meals expanded on the food page (collapsed by default)
 let tab='diary',curDate=today(),wRange=30,eRange=60;
 const ICON={
  diary:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
@@ -776,10 +782,11 @@ V.diary=()=>{
   <section class="card sum">${d>today()?ring(t.k,T.k):`<button class="ringb" data-act="tab" data-t="burn" aria-label="დღის ხარჯი — ხარჯვის გვერდი">${ring(t.k,T.k,burnOf(d).total)}</button>`}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
     ${bar('ცილა',t.p,T.p,'p')}${bar('ცხიმი',t.f,T.f,'f')}${bar('ნახშირწყალი',t.c,T.c,'c')}</div></section>
-  ${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i);const k=es.reduce((a,e)=>a+e.k,0);
-    return `<section class="card meal"><div class="mh"><h3>${m}</h3><span class="mute">${r0(k)} კკალ</span></div>
-    ${es.map(e=>`<button class="entry" data-act="editE" data-id="${e.id}"><span class="en">${esc(e.name)}<small>${e.quick?'სწრაფი ჩანაწერი':fmtAmt(e)} · ც ${r0(e.p)} · ცხ ${r0(e.f)} · ნ ${r0(e.c)}</small></span><b>${r0(e.k)}</b></button>`).join('')}
-    <button class="add" data-act="add" data-meal="${i}">+ დამატება</button></section>`}).join('')}
+  <section class="card meals">${MEALS.map((m,i)=>{const es=L.entries.filter(e=>e.meal===i),k=es.reduce((a,e)=>a+e.k,0),open=openMeals.has(i)&&es.length;
+    return `<div class="mg${open?' open':''}"><div class="mrow"><button class="mt" data-act="mealT" data-meal="${i}" aria-expanded="${!!open}" ${es.length?'':'disabled'}>
+      <span class="mn">${m}${es.length?`<small>${es.length}</small>`:''}</span><span class="mk">${es.length?r0(k)+' კკალ':'—'}</span><i class="chev" aria-hidden="true">${es.length?'›':''}</i></button>
+      <button class="mplus" data-act="add" data-meal="${i}" aria-label="${m}: დამატება">+</button></div>
+    ${open?es.map(e=>`<button class="entry" data-act="editE" data-id="${e.id}"><span class="en">${esc(e.name)}<small>${e.quick?'სწრაფი ჩანაწერი':fmtAmt(e)} · ც ${r0(e.p)} · ცხ ${r0(e.f)} · ნ ${r0(e.c)}</small></span><b>${r0(e.k)}</b></button>`).join(''):''}</div>`}).join('')}</section>
   <div class="dayfoot"><button class="btn ghost block" data-act="copyPrev">წინა დღის კოპირება</button>
   <label class="chk"><input type="checkbox" data-act="skip" ${L.skip?'checked':''}><span>ამ დღის კვება სრულად არ ჩამიწერია — ხარჯის გამოთვლაში არ ჩაითვალოს</span></label></div>`;
 };
@@ -1306,6 +1313,7 @@ function openAi(desc,ctx,err,keepImg){
 
 /* ---------- actions ---------- */
 const A={
+  mealT:el=>{const i=+el.dataset.meal;openMeals.has(i)?openMeals.delete(i):openMeals.add(i);render()},
   bmrAdj:el=>{S.bmrAdj=+el.dataset.v;for(let x=S.startDate;x<=today();x=addDays(x,1))syncBurn(x);save();render();toast(`BMR შესწორება: ${S.bmrAdj>0?'+':''}${S.bmrAdj}% — ყველა დღე გადაითვალა`)},
   tape:el=>openTape(el.dataset.d),
   tapeSave:el=>saveTape(el.dataset.d),
@@ -1340,7 +1348,7 @@ const A={
     const e={id:qty.entry?qty.entry.id:uid(),meal,name:f.name,fid:f.id,amt:num(qty.amt),unit:u.n,g,per:{k:f.k,p:f.p,f:f.f,c:f.c},units:f.units||[],...n};
     const L=ensureDay(curDate);
     if(qty.entry){const i=L.entries.findIndex(x=>x.id===e.id);L.entries[i]=e}else L.entries.push(e);
-    if(f.id)addRecent(f.id);save();closeSheet();render();
+    if(f.id)addRecent(f.id);openMeals.add(meal);save();closeSheet();render();
   },
   delE:el=>{const id=el.dataset.id||qty.entry.id;const L=ensureDay(curDate);L.entries=L.entries.filter(e=>e.id!==id);save();closeSheet();render()},
   quick:()=>openQuick(pick.ctx),
@@ -1349,7 +1357,7 @@ const A={
     if(k==null)k=p*4+f*9+c*4;if(!(k>0))return toast('შეიყვანე კალორია ან მაკროები');
     const e={id:el.dataset.id||uid(),quick:true,meal:+$('#qmeal').value,name:$('#qn').value.trim()||'სწრაფი ჩანაწერი',k,p,f,c};
     const L=ensureDay(curDate);const i=L.entries.findIndex(x=>x.id===e.id);if(i>=0)L.entries[i]=e;else L.entries.push(e);
-    save();closeSheet();render();
+    openMeals.add(e.meal);save();closeSheet();render();
   },
   scan:()=>openScanner(pick.ctx),
   aiOpen:()=>openAi(pick.q.trim(),pick.ctx),
