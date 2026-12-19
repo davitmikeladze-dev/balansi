@@ -292,6 +292,11 @@ body.sh #sheet{transition:transform .4s var(--ease-drawer)}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-3deg)}}
 .top .brand{display:flex;align-items:center;gap:6px}.top .brand .mascot{width:26px;height:26px}
 @media (prefers-reduced-motion:reduce){.bob{animation:none}}
+/* AI range */
+.airng{display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--soft);border-radius:18px;padding:14px}
+.airng b{font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.15;font-variant-numeric:tabular-nums}
+.rbar{width:70%;height:6px;border-radius:4px;margin-top:8px;background:linear-gradient(90deg,var(--c),var(--f),var(--p));opacity:.8}
+.aiq{font-family:var(--serif);font-weight:600;font-size:16px;margin:0 0 8px}.aiopts{display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
@@ -1425,25 +1430,33 @@ const AI_MODEL='claude-opus-5-5',AIKEY='balansi.aikey';
 const aiKey=()=>{try{return localStorage.getItem(AIKEY)||''}catch(e){return ''}};
 function loadSDK(){return window.Anthropic?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/anthropic.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 const AI_SCHEMA={type:'object',additionalProperties:false,
-  required:['food_name','portion_grams','kcal','protein_g','fat_g','carbs_g','confidence','note'],
-  properties:{food_name:{type:'string'},portion_grams:{type:'number'},kcal:{type:'number'},protein_g:{type:'number'},
-    fat_g:{type:'number'},carbs_g:{type:'number'},confidence:{type:'string',enum:['low','medium','high']},note:{type:'string'}}};
+  required:['food_name','portion_grams','kcal','kcal_max','protein_g','fat_g','carbs_g','confidence','note','question','options'],
+  properties:{food_name:{type:'string'},portion_grams:{type:'number'},kcal:{type:'number'},kcal_max:{type:'number'},protein_g:{type:'number'},
+    fat_g:{type:'number'},carbs_g:{type:'number'},confidence:{type:'string',enum:['low','medium','high']},note:{type:'string'},question:{type:'string'},
+    options:{type:'array',items:{type:'object',additionalProperties:false,required:['label','kcal','protein_g','fat_g','carbs_g'],
+      properties:{label:{type:'string'},kcal:{type:'number'},protein_g:{type:'number'},fat_g:{type:'number'},carbs_g:{type:'number'}}}}}};
 const AI_SYSTEM=`You estimate the nutrition of foods for a calorie-tracking app used in Georgia (the country).
 The user describes a food or meal, usually in Georgian, sometimes with an amount, and may send a photo of it. With a photo, estimate what is visible on the plate (use plate, cutlery and hands for scale); any text from the user adds details or corrects the photo. Estimate the portion: its weight in grams and its total calories, protein, fat and carbohydrates.
-If no amount is given, assume one typical single serving as eaten in Georgia. For Georgian dishes, assume typical Georgian home or restaurant recipes. Give one best estimate, not a range.
+If no amount is given, assume one typical single serving as eaten in Georgia. For Georgian dishes, assume typical Georgian home or restaurant recipes. Give a range. kcal, protein_g, fat_g and carbs_g are the LOWER end: the dish made lean, with little added oil, butter, sugar or sauce, at the portion you see. kcal_max is the HIGHER end: the same portion with generous oil, butter, mayonnaise, sauce, sugar or fattier meat, as is common in Georgian cooking. Make the range honest, wider when you cannot see how it was made.
+question is ONE short clarifying question in Georgian about whatever moves the calories most and the user can answer easily: usually added fat (oil, butter, mayonnaise), how it was cooked (fried or boiled), fat content of meat or dairy, sugar, or the real portion size. options are 2 to 4 short answers in Georgian to that question, ordered from lightest to heaviest; each gives the totals for the whole portion if that answer is true. The first option equals the lower end, the last equals kcal_max.
 Write food_name and note in Georgian. food_name is a short name for the food; for a plate with several foods, list them briefly (e.g. "მწვადი, კარტოფილი, სალათი") and give totals for the whole plate. note is one short sentence with the main assumption (portion size or recipe).
 Typical Georgian portions to anchor on (adjust to what is visible): khinkali one piece ≈ 60–70 g; imeruli/megruli khachapuri whole ≈ 400–500 g, one slice ≈ 60–80 g; adjaruli ≈ 350–450 g; mtsvadi one serving ≈ 200–250 g; lobio one bowl ≈ 250–300 g; pkhali one ball ≈ 40–50 g; badrijani one roll ≈ 40–50 g; churchkhela one full stick ≈ 100–150 g; shoti half a loaf ≈ 125–150 g; a slice of bread ≈ 30–40 g; a glass ≈ 250 ml. If the user gives a weight or count, use it exactly.
 confidence: high for simple foods with well-known values, medium for typical dishes, low when the description is vague or the recipe varies a lot.`;
-const AI_JSON=`\nReply with ONLY a JSON object, no prose: {"food_name":string,"portion_grams":number,"kcal":number,"protein_g":number,"fat_g":number,"carbs_g":number,"confidence":"low"|"medium"|"high","note":string}`;
+const AI_JSON=`\nReply with ONLY a JSON object, no prose: {"food_name":string,"portion_grams":number,"kcal":number,"protein_g":number,"fat_g":number,"carbs_g":number,"kcal_max":number,"confidence":"low"|"medium"|"high","note":string,"question":string,"options":[{"label":string,"kcal":number,"protein_g":number,"fat_g":number,"carbs_g":number}]}`;
 const b64Blob=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})};
 function aiCheck(j){return j&&typeof j.food_name==='string'&&j.portion_grams>0&&j.portion_grams<5000&&['kcal','protein_g','fat_g','carbs_g'].every(k=>isFinite(j[k])&&j[k]>=0)&&j.kcal<10000}
+function aiNorm(j){ // range and options are extras: keep the estimate usable if they come back wrong
+  if(!(isFinite(j.kcal_max)&&j.kcal_max>=j.kcal&&j.kcal_max<10000))j.kcal_max=j.kcal;
+  const ok=o=>o&&typeof o.label==='string'&&o.label&&['kcal','protein_g','fat_g','carbs_g'].every(k=>isFinite(o[k])&&o[k]>=0);
+  j.options=Array.isArray(j.options)?j.options.filter(ok).slice(0,4):[];if(j.options.length<2||typeof j.question!=='string'||!j.question.trim()){j.options=[];j.question=''}
+  return j}
 async function aiEstimate(desc,img){
   if(sampleFn){
     const opts={modelTier:'default'};
     if(img){const lim=sampleFn.limits?await sampleFn.limits().catch(()=>null):null;if(!lim||!lim.images)throw {kind:'noimg'};opts.images=[b64Blob(img)]}
     const r=await sampleFn(AI_SYSTEM+AI_JSON+'\n\nUser: '+(desc||'შეაფასე ფოტოზე გამოსახული საჭმელი.'),opts);
     const t=r.text||'';let j=null;try{j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch(e){}
-    if(!aiCheck(j))throw {kind:'bad'};return j;
+    if(!aiCheck(j))throw {kind:'bad'};return aiNorm(j);
   }
   await loadSDK();
   const client=new Anthropic({apiKey:aiKey(),dangerouslyAllowBrowser:true});
@@ -1457,8 +1470,22 @@ async function aiEstimate(desc,img){
   const txt=res.content.filter(b=>b.type==='text').map(b=>b.text).join('');
   let j=null;try{j=JSON.parse(txt)}catch(e){}
   if(!aiCheck(j))throw {kind:'bad'};
-  return j;
+  return aiNorm(j);
 }
+let aiRes=null;
+function showAiRes(){const j=aiRes,lo=r0(j.kcal),hi=r0(j.kcal_max);
+  const conf={low:'დაბალი',medium:'საშუალო',high:'მაღალი'}[j.confidence]||'';
+  showSheet(`${shHead('AI შეფასება')}
+    ${aiImg?`<img src="data:image/jpeg;base64,${aiImg}" alt="" style="width:100%;border-radius:14px;margin-bottom:12px;max-height:200px;object-fit:cover">`:''}
+    <div class="airng"><span class="mute">${esc(j.food_name)} · ≈ ${r0(j.portion_grams)} გ</span><b>${lo===hi?lo:lo+' – '+hi}</b><span class="mute">კკალ</span>
+      ${lo<hi?`<div class="rbar"></div>`:''}</div>
+    <p class="note" style="margin:8px 0 14px">${esc(j.note)} სიზუსტე: ${conf}.</p>
+    ${j.question?`<h3 class="aiq">${esc(j.question)}</h3><div class="aiopts">${j.options.map((o,i)=>`<button class="ch" data-act="aiPickO" data-i="${i}">${esc(o.label)}<small>${r0(o.kcal)} კკალ · ც ${r0(o.protein_g)} · ცხ ${r0(o.fat_g)} · ნ ${r0(o.carbs_g)}</small></button>`).join('')}
+      <button class="ch" data-act="aiPickO" data-i="mid">არ ვიცი — შუა მნიშვნელობა<small>${r0((j.kcal+j.kcal_max)/2)} კკალ</small></button></div>`
+    :`<button class="btn primary block" data-act="aiPickO" data-i="lo">გაგრძელება</button>`}`)}
+function aiUse(o,label){const j=aiRes,g=j.portion_grams,per=v=>r1(v/g*100);
+  openFoodForm(null,aiCtx,{name:j.food_name,k:per(o.kcal),p:per(o.protein_g),f:per(o.fat_g),c:per(o.carbs_g),units:[{n:'ულუფა',g:r0(g)}]},
+    `AI-ის შეფასება: ${r0(j.kcal)}${j.kcal_max>j.kcal?'–'+r0(j.kcal_max):''} კკალ${label?`; შენი პასუხი: „${esc(label)}“ → ${r0(o.kcal)} კკალ`:''}. ულუფა ≈ ${r0(g)} გ · ც ${r0(o.protein_g)} · ცხ ${r0(o.fat_g)} · ნ ${r0(o.carbs_g)}. ქვემოთ — 100 გრამზე. შეამოწმე და შეინახე.`)}
 function aiErrText(e){
   const A_=window.Anthropic;
   if(e&&e.kind==='refusal')return 'Claude-მა ამ აღწერაზე პასუხი არ გასცა. სცადე სხვაგვარად აღწერა.';
@@ -1553,11 +1580,12 @@ const A={
     let j=null,err=null;try{j=await aiEstimate(desc,aiImg)}catch(e){err=aiErrText(e)}
     if(!document.body.classList.contains('sh')||$('#sheet').firstElementChild!==token)return;
     if(err)return openAi(desc,aiCtx,err,true);
-    const g=j.portion_grams,per=v=>r1(v/g*100);
-    const conf={low:'დაბალი',medium:'საშუალო',high:'მაღალი'}[j.confidence]||'';
-    openFoodForm(null,aiCtx,{name:j.food_name,k:per(j.kcal),p:per(j.protein_g),f:per(j.fat_g),c:per(j.carbs_g),units:[{n:'ულუფა',g:r0(g)}]},
-      `AI-ის შეფასება (სიზუსტე: ${conf}). ${esc(j.note)} ულუფა ≈ ${r0(g)} გ, ${r0(j.kcal)} კკალ · ც ${r0(j.protein_g)} · ცხ ${r0(j.fat_g)} · ნ ${r0(j.carbs_g)}. ქვემოთ — 100 გრამზე. შეამოწმე და შეინახე.`);
+    aiRes=j;showAiRes();
   },
+  aiPickO:el=>{const j=aiRes,i=el.dataset.i;if(!j)return;
+    if(i==='lo')return aiUse(j,'');
+    if(i==='mid'){const o=j.options,a=o[0],b=o[o.length-1],m=k=>(a[k]+b[k])/2;return aiUse({kcal:(j.kcal+j.kcal_max)/2,protein_g:m('protein_g'),fat_g:m('fat_g'),carbs_g:m('carbs_g')},'არ ვიცი')}
+    const o=j.options[+i];aiUse(o,o.label)},
   aiSave:()=>{const v=$('#aikey').value.trim();if(!/^sk-ant-/.test(v))return toast('გასაღები იწყება „sk-ant-“-ით');localStorage.setItem(AIKEY,v);render();toast('გასაღები შენახულია')},
   aiDel:()=>ask('წავშალო API გასაღები ამ მოწყობილობიდან?').then(ok=>{if(ok){try{localStorage.removeItem(AIKEY)}catch(e){}render()}}),
   bcGo:()=>{const code=$('#bc').value.replace(/\D/g,'');if(code.length<6)return toast('შეიყვანე შტრიხკოდი');const ctx=scan?scan.ctx:pick.ctx;stopScan();lookup(code,ctx)},
