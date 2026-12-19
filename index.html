@@ -929,7 +929,20 @@ function nudge(){
   if(sy!=null&&sy<4000)return {mood:'hi',msg:P([`ყველაფერი კარგად ჭამე, მაგრამ გუშინ მხოლოდ ${sy.toLocaleString('ka')} ნაბიჯი იყო. დღეს პატარა გასეირნება? 🚶`,`კვება — ხუთიანი! ახლა ფეხებს ვთხოვოთ ცოტა მეტი: დღეს 15 წუთით გაისეირნე?`])+tail};
   return {mood:'happy',msg:P([`გუშინ ყველაფერი გამოგივიდა — ცილაც, კალორიაც! ასე გააგრძელე ✨`,`ბრავო! გუშინდელი დღე იდეალური იყო. ვამაყობ შენით 🥰`,`ზუსტად მიზანში მოხვდი გუშინ. დღესაც ასე, კარგი?`])+tail};
 }
-function buddyCard(){if(curDate!==today()||S.nudgeX===today())return '';const n=nudge();if(!n)return '';
+const nSlot=()=>{const h=new Date().getHours();return h<13?0:h<19?1:2};
+function nudgeToday(slot){
+  const T=S.targets,t=dayTotals(today()),P=x=>pickOne(x,today()+slot+x[0]),lp=r0(T.p-t.p),lk=r0(T.k-t.k);
+  if(slot===1){
+    if(!dayCounts(today()))return {mood:'sleepy',msg:P(['უკვე შუადღეა და დღეს ჯერ არაფერი ჩაგიწერია… საუზმე და სადილი ჩამიწერე, კარგი?','გამარჯობა! დღეს ჯერ ცარიელია ჩემი დღიური. რა ჭამე?'])};
+    if(t.p<T.p*.35)return {mood:'hi',msg:P([`შუადღეა, ცილა კი ჯერ ${r0(t.p)} გ. სადილზე ხორცი, თევზი ან ლობიო რომ იყოს? 💪`,`პატარა შეხსენება: ${lp} გ ცილა დაგრჩა. სადილზე კარგი ნაჭერი ქათამი ზუსტად მოგვიხდება!`])};
+    return {mood:'happy',msg:P([`კარგად მიდიხარ! დღეს დარჩა ${Math.max(0,lk)} კკალ და ${Math.max(0,lp)} გ ცილა.`,`ნახევარი დღე უკვე გავიდა და ყველაფერი რიგზეა 🙂 ასე გააგრძელე!`])};
+  }
+  if(!dayCounts(today()))return {mood:'sleepy',msg:'საღამო მშვიდობისა! დღეს ჩანაწერები ვერ ვნახე — სანამ დაიძინებ, ჩამიწერე რაც ჭამე?'};
+  if(t.k>T.k*1.05)return {mood:'hi',msg:P([`დღევანდელი მიზანი უკვე შესრულდა (${r0(t.k)} / ${T.k}). საღამოს მსუბუქად — ჩაი და კარგი ძილი 🌙`,`დღეს საკმარისად ჭამე. ახლა სამზარეულოს დავემშვიდობოთ, კარგი? 😊`])};
+  if(lp>25)return {mood:'hi',msg:P([`ვახშამზე ${lp} გ ცილა დაგრჩა — ხაჭო, კვერცხი ან მაწონი და დღე იდეალური იქნება!`,`ვახშამზე კიდევ ${lp} გ ცილა გვჭირდება — ცილოვანი რამე აირჩიე, თან ${Math.max(0,lk)} კკალ გაქვს.`])};
+  return {mood:'happy',msg:P([`დღე თითქმის იდეალურად გამოვიდა! კიდევ ${Math.max(0,lk)} კკალ გაქვს. ძილი ნებისა 🌙`,`ბრავო, დღეს ყველაფერი შენ ხელში იყო. ხვალამდე! 🥰`])};
+}
+function buddyCard(){const sl=nSlot();if(curDate!==today()||S.nudgeX===today()+'#'+sl)return '';const n=sl?nudgeToday(sl):nudge();if(!n)return '';
   return `<section class="card buddy">${mascot(n.mood,'bob')}<div class="bub"><b>ბროწი</b><p>${n.msg}</p></div><button class="bx" data-act="nudgeX" aria-label="დახურვა">×</button></section>`}
 V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
@@ -1484,7 +1497,7 @@ const A={
     const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
   svNext:()=>{const e=svCheck();if(e)return toast(e);if(SV_STEPS[SV.i]==='result')return svFinish();SV.i++;renderSurvey();scrollTo(0,0)},
   uiSet:e=>{const m=e.dataset.m;try{localStorage.setItem('balansi.theme',m)}catch(x){}if(S){S.ui=m==='auto'?'':m;save()}render()},
-  nudgeX:()=>{S.nudgeX=today();save();render()},
+  nudgeX:()=>{S.nudgeX=today()+'#'+nSlot();save();render()},
   svBack:()=>{SV.i--;renderSurvey();scrollTo(0,0)},
   svCancel:()=>{SV=null;render()},
   svStart:()=>startSurvey(true),
