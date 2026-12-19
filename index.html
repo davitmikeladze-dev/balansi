@@ -794,7 +794,7 @@ const datebar=d=>`<div class="datebar"><button class="nav" data-act="day" data-n
 /* ---------- expenditure: day total = BMR + NEAT + walking + training + TEF, stored per day in S.burn ---------- */
 // NEAT here is only standing, fidgeting and chores: walking is counted from steps, so the job's walking is not added twice
 const NEAT_K={desk:.05,mixed:.08,feet:.12,heavy:.2};
-const STEP_KCAL_KG_KM=0.5,STRIDE_PER_CM=0.35,TEF_PCT=0.10;
+const STEP_KCAL_KG_KM=0.5,STRIDE_PER_CM=0.38,TEF_PCT=0.10;
 function weightOn(d){const T=trendSeries();if(T[d]!=null)return T[d];
   const k=Object.keys(S.weights).filter(x=>x<=d).sort();return k.length?S.weights[k[k.length-1]]:currentWeight()}
 // body fat %: the latest measurement on or before the day, else the survey's
@@ -1654,7 +1654,7 @@ document.addEventListener('visibilitychange',async()=>{if(document.hidden||!S)re
   if(cloud){try{if(await cloudPull()==='local')cloudSave()}catch(e){}}if(!SV&&!document.body.classList.contains('sh'))render()});
 cloudInit();
 
-function fillBurn(){if(!S||!S.profile)return;let n=0;const re=(S.burnV|0)<5;for(let d=S.startDate;d<=today();d=addDays(d,1))if(re||!S.burn||!S.burn[d]){syncBurn(d);n++}S.burnV=5;if(n)save()}
+function fillBurn(){if(!S||!S.profile)return;let n=0;const re=(S.burnV|0)<6;for(let d=S.startDate;d<=today();d=addDays(d,1))if(re||!S.burn||!S.burn[d]){syncBurn(d);n++}S.burnV=6;if(n)save()}
 fillBurn();
 importFromHash();
 function stepsFromHash(){if(location.hash!=='#steps'||!S)return;history.replaceState(null,'',location.pathname+location.search);
