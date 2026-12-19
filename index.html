@@ -280,6 +280,18 @@ body.sh #sheet{transition:transform .4s var(--ease-drawer)}
   .toast,.toast.on{transform:translateX(-50%)}
   .btn:active,.plus:active,.mplus:active,.ch:active,.ai:active,.banner:active{transform:none}
 }
+
+/* ბროწი */
+.mascot{display:block}
+.buddy{display:flex;gap:12px;align-items:flex-start;position:relative;padding:14px 14px 14px 12px}
+.buddy .mascot{width:58px;height:58px;flex:none;margin-top:2px}
+.buddy .bub{flex:1;padding-right:18px}.buddy .bub b{font-family:var(--serif);font-weight:600;font-size:15px;color:var(--p)}
+.buddy .bub p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.buddy .bx{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;color:var(--mute);font-size:20px}
+.bob{animation:bob 3.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-3deg)}}
+.top .brand{display:flex;align-items:center;gap:6px}.top .brand .mascot{width:26px;height:26px}
+@media (prefers-reduced-motion:reduce){.bob{animation:none}}
 </style>
 </head>
 <body>
@@ -884,9 +896,44 @@ function burnHistory(){
   ${days.map(x=>{const b=burnOf(x),bal=b.ate!=null?b.ate-b.total:null;
     return `<button data-act="burnDay" data-d="${x}" class="${x===curDate?'on':''}"><span>${x===today()?'დღეს':fmtDate(x)}</span><span>${b.steps?fmt(b.steps):'—'}</span><span>${fmt(b.total)}</span><span>${b.ate!=null?fmt(b.ate):'—'}</span><span class="${bal==null?'':bal>0?'pos':'neg'}">${bal==null?'—':(bal>0?'+':'')+fmt(bal)}</span></button>`}).join('')}</div></section>`}
 
+function mascot(mood='hi',cls=''){
+  const eyes=mood==='happy'?'<path d="M33 55q5-6 10 0M57 55q5-6 10 0" fill="none" stroke="#2a1712" stroke-width="3.2" stroke-linecap="round"/>'
+   :mood==='sleepy'?'<path d="M33 55q5 4 10 0M57 55q5 4 10 0" fill="none" stroke="#2a1712" stroke-width="3.2" stroke-linecap="round"/>'
+   :'<circle cx="38" cy="54" r="4.6" fill="#2a1712"/><circle cx="62" cy="54" r="4.6" fill="#2a1712"/><circle cx="39.6" cy="52.4" r="1.6" fill="#fff"/><circle cx="63.6" cy="52.4" r="1.6" fill="#fff"/>';
+  const mouth=mood==='sleepy'?'<ellipse cx="50" cy="66" rx="3" ry="2.4" fill="#2a1712"/>'
+   :mood==='happy'?'<path d="M43 62q7 8 14 0z" fill="#2a1712"/><path d="M46 65.2q4 2.2 8 0" fill="#e77b6a"/>'
+   :'<path d="M44.5 63q5.5 5 11 0" fill="none" stroke="#2a1712" stroke-width="3" stroke-linecap="round"/>';
+  return `<svg class="mascot ${cls}" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M50 26c-7 0-9-9-9-13l5 4 4-8 4 8 5-4c0 4-2 13-9 13z" fill="#9c3a26"/>
+  <path d="M55 20c6-8 15-8 18-5-4 6-12 8-18 5z" fill="#7d9a5e"/>
+  <circle cx="50" cy="58" r="35" fill="#c8513a"/>
+  <path d="M50 23a35 35 0 0 0-30 17c8-6 18-9 30-9s22 3 30 9a35 35 0 0 0-30-17z" fill="#d9654c" opacity=".55"/>
+  <ellipse cx="34" cy="38" rx="8" ry="4.5" fill="#fff" opacity=".28" transform="rotate(-30 34 38)"/>
+  <ellipse cx="29" cy="66" rx="6.5" ry="4" fill="#f4a493" opacity=".75"/><ellipse cx="71" cy="66" rx="6.5" ry="4" fill="#f4a493" opacity=".75"/>
+  ${eyes}${mouth}</svg>`}
+
+/* ბროწი: one gentle note each morning about yesterday */
+const pickOne=(arr,seed)=>{let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))|0;return arr[Math.abs(h)%arr.length]};
+function streak(){let n=0,d=addDays(today(),-1);while(dayCounts(d)){n++;d=addDays(d,-1)}return n}
+function nudge(){
+  const y=addDays(today(),-1);if(!S.startDate||y<S.startDate)return null;
+  const T=S.targets,t=dayTotals(y),st=streak(),tail=st>=3?` უკვე ${st} დღეა ზედიზედ წერ — ძალიან მიხარია!`:'';
+  const P=x=>pickOne(x,today()+x[0]);
+  if(!dayCounts(y))return {mood:'sleepy',msg:P(['გუშინ ჩანაწერები ვერ ვიპოვე… არაუშავს, დღეს ერთად დავიწყოთ თავიდან?','გუშინ ჩუმად იყავი 😴 დღეს საუზმიდანვე ჩამიწერე, კარგი?','მომენატრე გუშინ! დღეს არ დამივიწყო — თუნდაც ერთი ჩანაწერი.'])};
+  const pr=t.p/T.p,kr=t.k/T.k,miss=r0(T.p-t.p);
+  if(pr<.85)return {mood:'hi',msg:P([`გუშინ ცილა ცოტა დაგაკლდა — ${r0(t.p)} / ${T.p} გ. დღეს მოდი ${miss} გრამით მოუმატე: ხაჭო, მაწონი, კვერცხი ან ქათამი 💪`,`ცილამ გუშინ ვერ მიაღწია — ${miss} გ აკლდა. დღეს ერთი ჭიქა მაწონი ან ორი კვერცხი დაამატე და კუნთები მადლობას გეტყვიან!`,`პატარა თხოვნა მაქვს: დღეს ცოტა მეტი ცილა, კარგი? გუშინ ${r0(t.p)} გ იყო ${T.p}-დან. ხაჭო ან თევზი ზუსტად მოგვიხდება.`])+tail};
+  if(kr>1.1)return {mood:'hi',msg:P([`გუშინ ცოტა გადააჭარბე — ${r0(t.k)} / ${T.k} კკალ. არაუშავს! ერთი დღე არაფერს წყვეტს, დღეს უბრალოდ ჩვეულ რიტმს დავუბრუნდეთ.`,`გუშინდელი დღე ცოტა გემრიელი გამოვიდა 😊 ${r0(t.k-T.k)} კკალ ზევით. დღეს მსუბუქად და ყველაფერი კარგად იქნება.`])+tail};
+  if(kr<.75&&S.profile.goal!=='gain')return {mood:'hi',msg:P([`გუშინ მხოლოდ ${r0(t.k)} კკალ შეჭამე — ეს ცოტაა. ძალიან ნაკლები კუნთს გვართმევს, დღეს ნორმალურად ჭამე, კარგი?`,`შიმშილი არ გვინდა! გუშინ ${r0(T.k-t.k)} კკალ დაგაკლდა. დღეს გემრიელად და საკმარისად.`])+tail};
+  if(t.f/T.f>1.25)return {mood:'hi',msg:P([`გუშინ ცხიმი ცოტა მოგივიდა — ${r0(t.f)} / ${T.f} გ. დღეს ზეთს და ყველს ცოტა დავუკლოთ?`,`ცხიმმა გუშინ გადააჭარბა. დღეს მოხარშული ან გამომცხვარი აირჩიე შემწვარის ნაცვლად 🙂`])+tail};
+  const sy=S.steps[y];
+  if(sy!=null&&sy<4000)return {mood:'hi',msg:P([`ყველაფერი კარგად ჭამე, მაგრამ გუშინ მხოლოდ ${sy.toLocaleString('ka')} ნაბიჯი იყო. დღეს პატარა გასეირნება? 🚶`,`კვება — ხუთიანი! ახლა ფეხებს ვთხოვოთ ცოტა მეტი: დღეს 15 წუთით გაისეირნე?`])+tail};
+  return {mood:'happy',msg:P([`გუშინ ყველაფერი გამოგივიდა — ცილაც, კალორიაც! ასე გააგრძელე ✨`,`ბრავო! გუშინდელი დღე იდეალური იყო. ვამაყობ შენით 🥰`,`ზუსტად მიზანში მოხვდი გუშინ. დღესაც ასე, კარგი?`])+tail};
+}
+function buddyCard(){if(curDate!==today()||S.nudgeX===today())return '';const n=nudge();if(!n)return '';
+  return `<section class="card buddy">${mascot(n.mood,'bob')}<div class="bub"><b>ბროწი</b><p>${n.msg}</p></div><button class="bx" data-act="nudgeX" aria-label="დახურვა">×</button></section>`}
 V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
-  return `${datebar(d)}
+  return `${datebar(d)}${buddyCard()}
   ${checkinDue()?`<button class="banner" data-act="tab" data-t="plan">კვირის განახლება მზადაა — ნახე ახალი გეგმა →</button>`:''}
   <section class="card sum">${ring(t.k,T.k)}<div class="macros">
     <div class="mb"><div class="t">კალორია<span><b>${r0(t.k)}</b> / ${T.k}</span></div><div class="track"><i class="bk" style="width:${Math.min(100,t.k/T.k*100)}%"></i></div></div>
@@ -1031,7 +1078,7 @@ function render(){
   if(!S&&cloudWait){$('#app').innerHTML='<p class="empty" style="padding:40vh 0 0;text-align:center">იტვირთება…</p>';return}
   if(!S)return startSurvey(false);
   const titles={diary:'კვება',burn:'ხარჯვა',weight:'წონა',stats:'ანალიზი',plan:'გეგმა',more:'მეტი'};
-  $('#app').innerHTML=`<header class="top"><h1>${titles[tab]}</h1><span class="mute">ბალანსი</span></header>${V[tab]()}
+  $('#app').innerHTML=`<header class="top"><h1>${titles[tab]}</h1><span class="mute brand">${mascot('hi')}ბალანსი</span></header>${V[tab]()}
   <nav class="tabs"><div class="in">${TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-t="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</button>`).join('')}</div></nav>`;
 }
 
@@ -1437,6 +1484,7 @@ const A={
     const auto=['sex','job','steps','diet'].includes(k);renderSurvey();if(auto)setTimeout(()=>{if(SV&&!svCheck()){SV.i++;renderSurvey();scrollTo(0,0)}},180)},
   svNext:()=>{const e=svCheck();if(e)return toast(e);if(SV_STEPS[SV.i]==='result')return svFinish();SV.i++;renderSurvey();scrollTo(0,0)},
   uiSet:e=>{const m=e.dataset.m;try{localStorage.setItem('balansi.theme',m)}catch(x){}if(S){S.ui=m==='auto'?'':m;save()}render()},
+  nudgeX:()=>{S.nudgeX=today();save();render()},
   svBack:()=>{SV.i--;renderSurvey();scrollTo(0,0)},
   svCancel:()=>{SV=null;render()},
   svStart:()=>startSurvey(true),
