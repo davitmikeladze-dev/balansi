@@ -286,7 +286,7 @@ body.sh #sheet{transition:transform .4s var(--ease-drawer)}
 .buddy{display:flex;gap:12px;align-items:flex-start;position:relative;padding:14px 14px 14px 12px}
 .buddy .mascot{width:58px;height:58px;flex:none;margin-top:2px}
 .buddy .bub{flex:1;padding-right:18px}.buddy .bub b{font-family:var(--serif);font-weight:600;font-size:15px;color:var(--p)}
-.buddy .bub p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.buddy .bub p{margin:2px 0 0;font-size:14px;line-height:1.5}.buddy .tip{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)}
 .buddy .bx{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;color:var(--mute);font-size:20px}
 .bob{animation:bob 3.2s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-3deg)}}
@@ -942,7 +942,13 @@ function nudgeToday(slot){
   if(lp>25)return {mood:'hi',msg:P([`ვახშამზე ${lp} გ ცილა დაგრჩა — ხაჭო, კვერცხი ან მაწონი და დღე იდეალური იქნება!`,`ვახშამზე კიდევ ${lp} გ ცილა გვჭირდება — ცილოვანი რამე აირჩიე, თან ${Math.max(0,lk)} კკალ გაქვს.`])};
   return {mood:'happy',msg:P([`დღე თითქმის იდეალურად გამოვიდა! კიდევ ${Math.max(0,lk)} კკალ გაქვს. ძილი ნებისა 🌙`,`ბრავო, დღეს ყველაფერი შენ ხელში იყო. ხვალამდე! 🥰`])};
 }
-function buddyCard(){const sl=nSlot();if(curDate!==today()||S.nudgeX===today()+'#'+sl)return '';const n=sl?nudgeToday(sl):nudge();if(!n)return '';
+const BCAT=Object.fromEntries(BUILTIN.map(f=>[f.id,f.cat]));
+function plantG(d){let g=0;for(const e of dayLog(d).entries){const c=BCAT[e.fid];if((c==='V'||c==='F'||c==='G')&&e.g)g+=e.g}return g}
+function tipFor(sl){const d=sl?today():addDays(today(),-1),pg=plantG(d),P=x=>pickOne(x,today()+'t'+sl+x[0]);
+  const fiber=P([`🥗 უჯრედისიც არ დაგავიწყდეს — ${sl?'დღეს':'გუშინ'} ბოსტნეული და ხილი ცოტა იყო${pg?` (${r0(pg)} გ)`:''}. ერთი სალათი ან ვაშლი დიდ საქმეს გააკეთებს.`,'🥦 უჯრედისი გვინდა! ლობიო, ბოსტნეული, ხილი, მთლიანმარცვლოვანი პური — თითო ულუფა ყოველ კვებაზე.','🍏 ცოტა მეტი მწვანე თეფშზე? უჯრედისი გაძღომაშიც გვეხმარება და მუცელსაც უხარია.']);
+  const water=P(['💧 წყალიც არ დაგავიწყდეს — დღეში 8–10 ჭიქა. ახლავე ერთი ჭიქა?','💧 ხანდახან შიმშილი სინამდვილეში წყურვილია. ჯერ ერთი ჭიქა წყალი, მერე ვნახოთ!','💧 სითხე! ჭამის წინ ერთი ჭიქა წყალი — ნამდვილი ხრიკია.']);
+  if(sl===1)return water;return pg<300?fiber:(sl===2?water:P([water,fiber]))}
+function buddyCard(){const sl=nSlot();if(curDate!==today()||S.nudgeX===today()+'#'+sl)return '';const n=sl?nudgeToday(sl):nudge();if(!n)return '';n.msg+=`<span class="tip">${tipFor(sl)}</span>`;
   return `<section class="card buddy">${mascot(n.mood,'bob')}<div class="bub"><b>ბროწი</b><p>${n.msg}</p></div><button class="bx" data-act="nudgeX" aria-label="დახურვა">×</button></section>`}
 V.diary=()=>{
   const d=curDate,t=dayTotals(d),T=S.targets,L=dayLog(d);
